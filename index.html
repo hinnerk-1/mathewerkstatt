@@ -3,61 +3,60 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Die Zufallswerkstatt · Wahrscheinlichkeit</title>
-<meta name="description" content="Wahrscheinlichkeit von Klasse 5 bis 13 zum Ausprobieren: Zufallsexperimente, Baumdiagramm, Vierfeldertafel und Binomialverteilung. Mit Alltagsszenen und Antworten auf typische Fehlvorstellungen.">
-<meta name="theme-color" content="#fff7ea">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%231d2a5c'/%3E%3Crect x='14' y='14' width='36' height='36' rx='8' fill='%23fff7ea'/%3E%3Ccircle cx='24' cy='24' r='4' fill='%23e8453c'/%3E%3Ccircle cx='40' cy='40' r='4' fill='%23e8453c'/%3E%3Ccircle cx='32' cy='32' r='4' fill='%23ffc933'/%3E%3C/svg%3E">
+<title>Die Mathewerkstatt · Brüche, Zufall, Geometrie</title>
+<meta name="description" content="Mathematik zum Anfassen für Klasse 5 bis 13: Brüche und Prozente, Zufall und Wahrscheinlichkeit, Geometrie. Ein Modell zeigt, was wirklich gilt, und widerlegt typische Fehlvorstellungen.">
+<meta name="theme-color" content="#ebe5d9">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%231b2528'/%3E%3Crect x='12' y='20' width='40' height='22' rx='3' fill='%23f6c453'/%3E%3Cpath d='M22 20v22M32 20v22M42 20v22' stroke='%231b2528' stroke-width='2.5'/%3E%3Cpath d='M12 50h40' stroke='%23f3efe6' stroke-width='3'/%3E%3Ccircle cx='42' cy='50' r='4.5' fill='%23ff8f70'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Karla:ital,wght@0,400;0,600;0,700;1,400&family=Rubik:wght@500;700&family=Space+Mono:wght@400;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=DM+Mono:wght@400;500&family=Figtree:ital,wght@0,400;0,600;0,700;1,400&family=STIX+Two+Text:ital,wght@0,400;0,600;1,400&display=swap">
 <link rel="stylesheet" href="style.css">
+<script src="kern.js" defer></script>
+<script src="bruch.js" defer></script>
+<script src="zufall.js" defer></script>
+<script src="geometrie.js" defer></script>
 <script src="app.js" defer></script>
 </head>
 <body>
-<main>
-  <header class="kopf wrap">
+<div class="seite">
+  <header class="kopf">
     <div>
-      <p class="kicker">Mathematik · Wahrscheinlichkeit, Klasse 5–13</p>
-      <h1>Die Zufallswerkstatt</h1>
+      <p class="kicker">Mathematik · Klasse 5–13</p>
+      <h1>Die Mathewerkstatt</h1>
     </div>
-    <p class="lead">Würfle, ziehe und zähle. Das Modell zeigt, was der Zufall wirklich tut.</p>
+    <p class="lead" id="lead"></p>
   </header>
 
-  <section class="held wrap" aria-label="Zufallsmodell">
-    <div class="links">
-      <div class="plotbox gross" id="box1"><canvas id="c1" role="img" aria-label="Hauptdiagramm"></canvas></div>
-      <div class="plotbox klein" id="box2"><canvas id="c2" role="img" aria-label="Zweites Diagramm"></canvas></div>
-      <div class="tafelbox" id="tafel" hidden></div>
-      <p class="hinweis" id="hinweis" aria-live="polite"></p>
-    </div>
+  <main class="buehne" id="buehne">
+    <nav class="wahl" aria-label="Bereich und Ansicht">
+      <div class="seg" id="bereiche" role="group" aria-label="Bereich"></div>
+      <div class="seg" id="ansichten" role="group" aria-label="Ansicht"></div>
+    </nav>
 
-    <aside class="rechts" aria-label="Ansicht, Einstellungen und Alltagsszene">
-      <div class="seg vier" id="tabs" role="group" aria-label="Ansicht"></div>
-      <div class="seg chips" id="auswahl" role="group" aria-label="Auswahl" hidden></div>
+    <section class="held" id="held" aria-label="Modell">
+      <div class="etikett" id="etikett"></div>
+      <svg id="sys" role="img" aria-labelledby="erklaer"></svg>
       <dl class="werte" id="werte"></dl>
-      <div class="regler" id="regler"></div>
-      <div class="optionen" id="optionen" role="group" aria-label="Aktionen"></div>
-      <figure class="szene">
-        <div class="szene-bild" id="szene" aria-hidden="true"></div>
-        <figcaption><p id="szene-satz"></p><p class="grenze"><strong>Grenze des Vergleichs</strong> <span id="grenze"></span></p></figcaption>
-      </figure>
-    </aside>
-  </section>
+      <p class="erklaer" id="erklaer" aria-live="polite"></p>
+    </section>
 
-  <section class="lernweg wrap" aria-labelledby="lernweg-titel">
-    <h2 id="lernweg-titel">Von Klasse 5 bis 13</h2>
-    <ol class="schritte" id="schritte"></ol>
-  </section>
+    <div class="steuer" id="steuer" aria-label="Einstellungen"></div>
 
-  <section class="pruefen wrap" id="pruefen" aria-labelledby="pruefen-titel">
-    <h2 id="pruefen-titel">Stimmt das? Prüfe es im Modell</h2>
+    <figure class="szene">
+      <div class="szene-bild" id="szene" aria-hidden="true"></div>
+      <figcaption><p id="szene-satz"></p><p class="grenze" id="grenze" hidden></p></figcaption>
+    </figure>
+  </main>
+
+  <section class="pruefen" aria-labelledby="pruefen-titel">
+    <h2 id="pruefen-titel">Stimmt das?</h2>
     <p class="sub">Diese Sätze hört man oft. Überlege zuerst selbst, dann stellt das Modell den passenden Fall ein.</p>
     <div class="karten" id="karten"></div>
   </section>
 
-  <footer class="fuss wrap">Alle Werte werden im Modell berechnet bzw. zufällig erzeugt. Die Alltagsszenen sind vereinfacht. Quellen zu den Fehlvorstellungen: <a href="https://github.com/hinnerk-1/zufallswerkstatt/blob/main/RECHERCHE.md">RECHERCHE.md</a></footer>
-</main>
-<script>/* iOS: Doppeltipp-Zoom sicher abfangen (auch in Apps); der zweite Tipp wirkt trotzdem */
-{let t0=0,sx=0,sy=0;document.addEventListener('touchstart',e=>{if(e.touches.length===1){sx=e.touches[0].clientX;sy=e.touches[0].clientY}},{passive:true});document.addEventListener('touchend',e=>{if(e.touches.length)return;const p=e.changedTouches&&e.changedTouches[0];if(p&&Math.hypot(p.clientX-sx,p.clientY-sy)>=10)return;const n=performance.now(),el=e.target;if(n-t0<380&&!el.closest('input,textarea,select,canvas')){e.preventDefault();(el.closest('button,a,label')||el).click?.()}t0=n},{passive:false})}</script>
+  <footer class="fuss">Alle Werte rechnet das Modell selbst aus. Die Alltagsszenen sind vereinfacht. Quellen zu den Fehlvorstellungen: <a href="https://github.com/hinnerk-1/mathewerkstatt/blob/main/RECHERCHE.md">RECHERCHE.md</a></footer>
+</div>
+<script>/* iOS: Doppeltipp-Zoom abfangen (auch in Apps); der zweite Tipp wirkt trotzdem */
+{let t0=0,sx=0,sy=0;document.addEventListener('touchstart',e=>{if(e.touches.length===1){sx=e.touches[0].clientX;sy=e.touches[0].clientY}},{passive:true});document.addEventListener('touchend',e=>{if(e.touches.length)return;const p=e.changedTouches&&e.changedTouches[0];if(p&&Math.hypot(p.clientX-sx,p.clientY-sy)>=10)return;const n=performance.now(),el=e.target;if(n-t0<380&&!el.closest('input,textarea,select,svg')){e.preventDefault();(el.closest('button,a,label')||el).click?.()}t0=n},{passive:false})}</script>
 </body>
 </html>
