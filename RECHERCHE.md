@@ -1,6 +1,15 @@
 # Recherche: Fehlvorstellungen zur Wahrscheinlichkeit
 
-Stand 12.12.2026. Bisher nur aus allgemeinem Fachwissen, **noch nicht** mit Quellen belegt. Vor einer Veröffentlichung gegen Fachliteratur prüfen (z. B. Beiträge zum Mathematikunterricht, Arbeiten zu Fehlvorstellungen in der Stochastik).
+Stand 12.12.2026. Nur Suchergebnisse gesichtet, nichts vollständig gelesen. Wo eine Aussage nur auf allgemeinem Fachwissen beruht, steht das dabei.
+
+## Belegt (Suchergebnis)
+- **Empirisches Gesetz der großen Zahlen:** Relative Häufigkeiten stabilisieren sich bei langen Versuchsreihen, Lernende wollen oft Einzelereignisse vorhersagen; Fehlkonzept „Gesetz der kleinen Zahlen“ (Tversky & Kahneman); zentral ist die Unterscheidung zwischen kurzer und langer Sicht. – [Rolka, Dortmund](https://eldorado.tu-dortmund.de/bitstreams/eccfed69-bc36-4ddb-a5c9-992c8d3687fb/download)
+- **Lernende verwerfen ihre Konstrukte oft nicht, selbst bei Widersprüchen:** [Schnell, BzMU 2012](https://wwwold.mathematik.tu-dortmund.de/ieem/bzmu2012/files/BzMU12_0161_Schnell.pdf)
+- **Interventionen zum empirischen Gesetz der großen Zahlen:** Hamedinger & Sommerhoff, [Dortmund](https://eldorado.tu-dortmund.de/handle/2003/38935) (Text nicht gelesen).
+- **Intuitive Fehlvorstellungen in der Wahrscheinlichkeitsrechnung (Überblick):** [Wiener Diplomarbeit](https://utheses-gateway.univie.ac.at/api/document/get/file/80749) (Volltext nicht gelesen).
+
+## Nicht belegt (allgemeines Fachwissen, vor Veröffentlichung prüfen)
+Spielerfehlschluss („nach fünfmal Kopf muss Zahl kommen“) und die Verwechslung von P(A | B) mit P(B | A) fanden sich in der Suche nicht direkt. Gezielt weitersuchen mit „Spielerfehlschluss Schüler“ und „Umkehrfehler bedingte Wahrscheinlichkeit Lernende“.
 
 ## Fehlvorstellungen, die das Modell auflöst
 - **Ausgleichsdenken** („nach fünfmal Kopf muss Zahl kommen“): Der Serien-Check zeigt, dass nach einer Serie der nächste Ausgang unverändert ist.
