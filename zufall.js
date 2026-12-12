@@ -67,7 +67,7 @@ const vZufall = {
     }
     s += T(16, b0 + 4, "Anteil", { s: 12, f: F.leise });
     // Verlauf des Anteils
-    const v0 = b1 + 40, v1 = H - 28; if (v1 - v0 < 50) return s;
+    const v0 = b1 + 40, v1 = H - 40; if (v1 - v0 < 50) return s;
     const pt = p[G.ziel], lo = Math.max(0, pt - .3), hi = Math.min(1, pt + .3), mx = Math.max(1, Math.log10(Math.max(n, 10)));
     const X = i => x0 + Math.log10(i) / mx * (W - x0 - 32), Yv = v => v1 - (clamp(v, lo, hi) - lo) / (hi - lo) * (v1 - v0);
     if (n) { const st = Math.max(1, Math.floor(n / 240)); let d = ""; for (let i = 1; i <= n; i += st) d += (i === 1 ? "M" : "L") + X(i).toFixed(1) + " " + Yv(pt + 2 * Math.sqrt(pt * (1 - pt) / i)).toFixed(1); for (let i = n; i >= 1; i -= st) d += "L" + X(i).toFixed(1) + " " + Yv(pt - 2 * Math.sqrt(pt * (1 - pt) / i)).toFixed(1); s += `<path d="${d}Z" fill="${F.kreide}" opacity=".06"/>`; }
