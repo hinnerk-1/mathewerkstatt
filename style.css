@@ -196,7 +196,6 @@ input[type="range"]::-moz-range-thumb { width: 18px; height: 18px; border-radius
   .werte div { min-height: 0; padding: 4px 8px; }
   .werte dt { font-size: 11px; }
   .werte dd { font-size: 14px; margin: 0; }
-  .erklaer { padding: 8px 12px 12px; font-size: 13.5px; line-height: 1.4; }
   .wahl { grid-template-columns: minmax(0, 1fr); }
   .seg button { font-size: 14px; padding: 4px 2px; }
   #ansichten button { min-height: 44px; }
@@ -205,7 +204,7 @@ input[type="range"]::-moz-range-thumb { width: 18px; height: 18px; border-radius
   .tipp { font-size: 12px; min-height: 36px; }
   .kopfzeile { top: 12px; left: 12px; right: 12px; gap: 8px; }
   .etikett { font-size: 14px; min-height: 36px; }
-  .erklaer { padding: 12px 16px; font-size: 14px; min-height: 0; }
+  .erklaer { padding: 12px 16px; font-size: 14px; line-height: 1.4; min-height: 0; }
   .reihe { grid-template-columns: 88px minmax(0, 1fr) 56px; gap: 8px; }
   .knoepfe button { font-size: 13px; padding: 4px; }
   .karten { grid-template-columns: minmax(0, 1fr); }

@@ -38,7 +38,7 @@ const vDreieck = {
   erklaer() {
     const D = triDaten(), s = D.sq;
     let t = `<b>Die drei Ecken ergeben zusammen immer 180°:</b> Rechts liegen sie aneinander und füllen genau einen Halbkreis.`;
-    if (tri.hoehen) t += D.art === "stumpfwinklig" ? " Im stumpfwinkligen Dreieck liegen zwei Höhen außerhalb (rot): Man verlängert die Seite und fällt das Lot darauf." : " Alle drei Höhen liegen hier innerhalb.";
+    if (tri.hoehen) t += D.art === "stumpfwinklig" ? " Im stumpfwinkligen Dreieck liegen zwei Höhen außerhalb (rot): Man verlängert die Seite und fällt das Lot darauf." : D.rechts ? " Im rechtwinkligen Dreieck liegen zwei Höhen auf den beiden Katheten; nur die dritte Höhe verläuft im Innern." : " Alle drei Höhen liegen hier innerhalb.";
     if (tri.quadrate) t += D.rechts ? ` <b>Rechtwinklig:</b> Die zwei kleinen Quadrate (${fmt(s[0][1], 1)} + ${fmt(s[1][1], 1)}) sind zusammen so groß wie das große (${fmt(s[2][1], 1)}).` : ` Die zwei kleinen Quadrate (${fmt(s[0][1], 1)} + ${fmt(s[1][1], 1)} = ${fmt(s[0][1] + s[1][1], 1)}) sind ${s[0][1] + s[1][1] > s[2][1] ? "größer" : "kleiner"} als das große (${fmt(s[2][1], 1)}): Nur im rechtwinkligen Dreieck passt es genau.`;
     return t;
   },
@@ -48,6 +48,7 @@ const vDreieck = {
     if (zieh < 0 || !geo) {
       let bx0 = 0, bx1 = WX, by0 = 0, by1 = WY;
       if (tri.quadrate) tri.P.forEach((Pp, i) => aussenQuadrat(Pp, tri.P[(i + 1) % 3], tri.P[(i + 2) % 3]).forEach(q => { bx0 = Math.min(bx0, q[0]); bx1 = Math.max(bx1, q[0]); by0 = Math.min(by0, q[1]); by1 = Math.max(by1, q[1]); }));
+      if (tri.hoehen) [[0, 1, 2], [1, 2, 0], [2, 0, 1]].forEach(([i, j, k]) => { const Q = tri.P[j], qr = sub(tri.P[k], Q), t = dot(sub(tri.P[i], Q), qr) / dot(qr, qr), x = Q[0] + t * qr[0], y = Q[1] + t * qr[1]; bx0 = Math.min(bx0, x); bx1 = Math.max(bx1, x); by0 = Math.min(by0, y); by1 = Math.max(by1, y); });
       const u = Math.min(fw / (bx1 - bx0), fh / (by1 - by0));
       geo = { u, ox: fx + (fw - (bx1 - bx0) * u) / 2 - bx0 * u, oy: fy + (fh + (by1 - by0) * u) / 2 + by0 * u };
     }
@@ -119,7 +120,7 @@ const vDreieck = {
       satz: `Ein Dachstuhl in der Form deines Dreiecks: ${D.art}${D.gs ? " und " + D.gs : ""}. Egal wie steil das Dach ist, die drei Winkel ergeben 180°.` };
   },
   steuer() {
-    return [{ knoepfe: [["Höhen zeigen", () => tri.hoehen = !tri.hoehen, tri.hoehen], ["Quadrate an den Seiten", () => { tri.quadrate = !tri.quadrate; geo = null; }, tri.quadrate]], n: 2 },
+    return [{ knoepfe: [["Höhen zeigen", () => { tri.hoehen = !tri.hoehen; geo = null; }, tri.hoehen], ["Quadrate an den Seiten", () => { tri.quadrate = !tri.quadrate; geo = null; }, tri.quadrate]], n: 2 },
       { knoepfe: [["Rechter Winkel", () => { tri.P = [[3, 1.5], [9, 1.5], [3, 6]]; geo = null; }], ["Stumpfer Winkel", () => { tri.P = [[2, 1.5], [7, 1.5], [10, 4.5]]; geo = null; }], ["Gleiche Schenkel", () => { tri.P = [[2, 1.5], [10, 1.5], [6, 6.5]]; geo = null; }]], n: 3 }];
   }
 };
@@ -174,7 +175,7 @@ const vViereck = {
     [["Viereck", "Trapez"], ["Viereck", "Drachen"], ["Trapez", "Parallelogramm"], ["Parallelogramm", "Rechteck"], ["Parallelogramm", "Raute"], ["Drachen", "Raute"], ["Rechteck", "Quadrat"], ["Raute", "Quadrat"]].forEach(([p, q]) => {
       const an = set.has(p) && set.has(q); s += L(pos[p][0], pos[p][1] + bh / 2, pos[q][0], pos[q][1] - bh / 2, an ? F.gold : F.schwach, an ? 2.5 : 1.5);
     });
-    Object.entries(pos).forEach(([n, [x, y]]) => { const an = set.has(n), w = n === "Parallelogramm" ? bw * 1.18 : bw; s += R(x - w / 2, y - bh / 2, w, bh, an ? F.gold : "rgba(243,239,230,.06)", `rx="${bh / 2}" stroke="${an ? F.gold : F.schwach}" stroke-width="1.5"`) + T(x, y + 5, n, { s: bh < 30 ? 13 : 14, a: "middle", f: an ? F.tafel : F.leise, w: an ? 700 : 500 }); });
+    Object.entries(pos).forEach(([n, [x, y]]) => { const an = set.has(n), fs = bh < 30 ? 13 : 14, w = Math.max(bw, n.length * fs * .56 + 22); s += R(x - w / 2, y - bh / 2, w, bh, an ? F.gold : "rgba(243,239,230,.06)", `rx="${bh / 2}" stroke="${an ? F.gold : F.schwach}" stroke-width="1.5"`) + T(x, y + 5, n, { s: fs, a: "middle", f: an ? F.tafel : F.leise, w: an ? 700 : 500 }); });
     if (breit) s += T(mid, hy - 2, "Haus der Vierecke", { s: 13, a: "middle", f: F.leise });
     return s;
   },
@@ -209,7 +210,12 @@ const vViereck = {
 const vMass = {
   id: "mass", name: "Maßstab", kl: "Kl. 7–10",
   etikett: () => `Streckfaktor <span class="zahl">k = ${fmt(ms.k, 1)}</span>`,
-  erklaer() { const k = ms.k; return `<b>Jede Länge ×${fmt(k, 1)}, die Fläche ×${fmt(k * k, 2)}, das Volumen ×${fmt(k ** 3, 2)}.</b> Die Fläche hat zwei Längen, der Würfel drei: Darum ${k > 1 ? "passen" : "passt"} ${fmt(k * k, 2)} Originalquadrate in das große Quadrat und ${fmt(k ** 3, 2)} Originalwürfel in den großen Würfel.`; },
+  erklaer() {
+    const k = ms.k, kopf = `<b>Jede Länge ×${fmt(k, 1)}, die Fläche ×${fmt(k * k, 2)}, das Volumen ×${fmt(k ** 3, 3)}.</b> Die Fläche hat zwei Längen, der Würfel drei: Darum `;
+    if (k === 1) return kopf + "bleibt alles, wie es ist: ein Originalquadrat und ein Originalwürfel.";
+    if (k < 1) return kopf + `deckt das verkleinerte Quadrat nur ${fmt(k * k, 2)} eines Originalquadrats ab und der verkleinerte Würfel nur ${fmt(k ** 3, 3)} eines Originalwürfels.`;
+    return kopf + `passen ${fmt(k * k, 2)} Originalquadrate in das vergrößerte Quadrat und ${fmt(k ** 3, 3)} Originalwürfel in den vergrößerten Würfel.`;
+  },
   svg(W, H) {
     const k = ms.k, breit = W >= 640, rw = breit ? (W - 72) / 2 : W - 48, rh = breit ? H - TOP - 90 : (H - TOP - 110) / 2;
     const u = fest ? fest.u : Math.min(rw / (1.8 + k), rh / (k + .1), rw / (2.35 + k * 1.45), rh / (k * 1.3 + .1));
@@ -221,23 +227,23 @@ const vMass = {
     const wuerfel = (x, y, side, f, r) => {
       const a = side * u, d = a * .45, e = a * .3, du = u * .45, eu = u * .3;
       let t = R(x, y - a, a, a, f, `fill-opacity=".32" stroke="${F.kreide}" stroke-width="2.2"`) + `<path d="M${x} ${y - a} l${d} ${-e} h${a} l${-d} ${e} z" fill="${f}" fill-opacity=".5" stroke="${F.kreide}" stroke-width="2.2"/><path d="M${x + a} ${y - a} l${d} ${-e} v${a} l${-d} ${e} z" fill="${f}" fill-opacity=".18" stroke="${F.kreide}" stroke-width="2.2"/>`;
-      if (r) t += raster(x, y - a, side, [u, 0], [0, u], side) + raster(x, y - a, side, [0, u], [u, 0], side) + raster(x, y - a, side, [u, 0], [du / u, -eu / u], side) + raster(x, y - a, side, [du, -eu], [u / u, 0], side) + raster(x + a, y - a, side, [du, -eu], [0, u / u], side) + raster(x + a, y, side, [0, -u], [du / u, -eu / u], side);
+      if (r) t += raster(x, y - a, side, [u, 0], [0, u], side) + raster(x, y - a, side, [0, u], [u, 0], side) + raster(x, y - a, side, [u, 0], [du, -eu], side) + raster(x, y - a, side, [du, -eu], [u, 0], side) + raster(x + a, y - a, side, [du, -eu], [0, u], side) + raster(x + a, y, side, [0, -u], [du, -eu], side);
       return t;
     };
     let s = quad(xq, yq, 1, F.gold) + T(xq + u / 2, yq + 22, "Original", { s: 13, a: "middle", f: F.leise }) + quad(xq + u * 1.8, yq, k, F.a, true);
     s += T(xq + u * 1.8 + hq / 2, yq - hq - 12, `Fläche ×${fmt(k * k, 2)}`, { s: 17, a: "middle", f: F.a, w: 700, k: "h" }) + griff(xq + u * 1.8 + hq, yq - hq, "k", F.a, 9);
     lay = { u, xq };
     s += wuerfel(xc, yc, 1, F.gold) + wuerfel(xc + u * 2.35 - u * .45, yc, k, F.mint, true);
-    s += T(xc + u * 1.9 + hq * .72, yc - hc - 12, `Volumen ×${fmt(k ** 3, 2)}`, { s: 17, a: "middle", f: F.mint, w: 700, k: "h" });
+    s += T(xc + u * 1.9 + hq * .72, yc - hc - 12, `Volumen ×${fmt(k ** 3, 3)}`, { s: 17, a: "middle", f: F.mint, w: 700, k: "h" });
     return s;
   },
   tipp: "Ecke ziehen",
   griff(name, x, y, phase) { if (phase === "start") return zieh2.start(); if (phase === "ende") return zieh2.ende(); const L0 = lage(); ms.k = clamp(Math.round((x - L0.xq - L0.u * 1.8) / L0.u * 2) / 2, .5, 4); },
-  werte() { const k = ms.k; return [["", "Länge", `×${fmt(k, 1)}`], ["a", "Fläche", `×${fmt(k * k, 2)}`], ["m", "Volumen", `×${fmt(k ** 3, 2)}`], ["g", "Kopierer", fmt(k * 100, 0) + " %"]]; },
+  werte() { const k = ms.k; return [["", "Länge", `×${fmt(k, 1)}`], ["a", "Fläche", `×${fmt(k * k, 2)}`], ["m", "Volumen", `×${fmt(k ** 3, 3)}`], ["g", "Kopierer", fmt(k * 100, 0) + " %"]]; },
   szene() {
     const k = ms.k, ink = "#1f2a2c", w0 = 32, h0 = 44, f = Math.min(k, 1.8);
-    return { bild: szene(`<rect width="320" height="140" fill="#e3e8f4"/>${schild(12, 10, `Kopierer ${fmt(k * 100, 0)} %`, 132)}<rect x="24" y="${120 - h0}" width="${w0}" height="${h0}" fill="#fff" stroke="${ink}" stroke-width="2"/><circle cx="42" cy="${120 - h0 / 2}" r="9" fill="#f2c766"/><path d="M76 96 h34" stroke="#e0674a" stroke-width="4"/><path d="M104 88 l10 8 -10 8" fill="none" stroke="#e0674a" stroke-width="4"/><rect x="128" y="${120 - h0 * f}" width="${w0 * f}" height="${h0 * f}" fill="#fff" stroke="${ink}" stroke-width="2"/><circle cx="${128 + w0 * f / 2}" cy="${120 - h0 * f / 2}" r="${9 * f}" fill="#f2c766"/>${k > 1.8 ? `<text x="${132 + w0 * f + 6}" y="70" font-size="12" fill="${ink}">(verkleinert gezeichnet)</text>` : ""}`),
-      satz: `Der Kopierer vergrößert jede Länge auf das ${fmt(k, 1)}-Fache. Der gelbe Kreis braucht danach ${fmt(k * k, 2)}-mal so viel Toner.`, grenze: "Papierformate springen anders: Von DIN A4 auf A3 ist die Länge ×1,41, die Fläche ×2." };
+    return { bild: szene(`<rect width="320" height="140" fill="#e3e8f4"/>${schild(12, 10, `Kopierer ${fmt(k * 100, 0)} %`, 132)}<rect x="24" y="${120 - h0}" width="${w0}" height="${h0}" fill="#fff" stroke="${ink}" stroke-width="2"/><circle cx="42" cy="${120 - h0 / 2}" r="9" fill="#f2c766"/><path d="M76 96 h34" stroke="#e0674a" stroke-width="4"/><path d="M104 88 l10 8 -10 8" fill="none" stroke="#e0674a" stroke-width="4"/><rect x="128" y="${120 - h0 * f}" width="${w0 * f}" height="${h0 * f}" fill="#fff" stroke="${ink}" stroke-width="2"/><circle cx="${128 + w0 * f / 2}" cy="${120 - h0 * f / 2}" r="${9 * f}" fill="#f2c766"/>${k > 1.8 ? `<text x="128" y="134" font-size="12" fill="${ink}">(verkleinert gezeichnet)</text>` : ""}`),
+      satz: k === 1 ? "Der Kopierer steht auf 100 %: Länge, Fläche und Toner bleiben gleich." : `Der Kopierer ${k > 1 ? "vergrößert" : "verkleinert"} jede Länge auf das ${fmt(k, 1)}-Fache. Der gelbe Kreis braucht danach ${fmt(k * k, 2)}-mal so viel Toner.`, grenze: "Papierformate springen anders: Von DIN A4 auf A3 ist die Länge ×1,41, die Fläche ×2." };
   },
   steuer() { return [{ regler: "k", label: "Streckfaktor k", min: .5, max: 4, step: .5, wert: ms.k, farbe: "var(--a)", text: fmt(ms.k, 1), set: v => ms.k = v }, { knoepfe: [["k = 0,5", () => ms.k = .5, ms.k === .5], ["k = 2", () => ms.k = 2, ms.k === 2], ["k = 3", () => ms.k = 3, ms.k === 3]], n: 3 }]; }
 };
@@ -280,9 +286,9 @@ const vUmfang = {
   werte() { const { U, a } = um, b = U / 2 - a; return [["a", "Seiten", `${fmt(a, 1)} m × ${fmt(b, 1)} m`], ["", "Umfang", U + " m"], ["g", "Fläche", fmt(a * b, 2) + " m²"], ["m", "größte Fläche (Quadrat)", fmt((U / 4) ** 2, 2) + " m²"]]; },
   szene() {
     const { U, a } = um, b = U / 2 - a, k = Math.min(200 / (U / 2), 80 / (U / 2)) * 1.6, w = a * k, h = b * k, x = 160 - w / 2, y = 78 - h / 2, ink = "#1f2a2c";
-    let posts = ""; for (let i = 0; i <= a; i++) posts += `<rect x="${x + i * k - 2}" y="${y - 5}" width="4" height="10" fill="${ink}"/><rect x="${x + i * k - 2}" y="${y + h - 5}" width="4" height="10" fill="${ink}"/>`;
-    return { bild: szene(`<rect width="320" height="140" fill="#a9c77c"/><rect x="${x}" y="${y}" width="${w}" height="${h}" fill="#8a5a36" stroke="#5c3b22" stroke-width="2"/>${Array.from({ length: Math.floor(a) * Math.max(1, Math.floor(b)) }, (_, i) => `<circle cx="${x + (i % Math.floor(a) + .5) * k}" cy="${y + (Math.floor(i / Math.floor(a)) + .5) * k}" r="${Math.min(4, k * .25)}" fill="#6fbf5a"/>`).join("")}<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="none" stroke="#f3efe6" stroke-width="2.5" stroke-dasharray="2 3"/>${posts}${schild(12, 10, "Gemüsebeet", 104)}`),
-      satz: `Mit ${U} m Zaun steckst du ein Beet von ${fmt(a, 1)} m mal ${fmt(b, 1)} m ab: ${fmt(a * b, 1)} m² Platz zum Pflanzen.` };
+    const cols = Math.max(1, Math.floor(a)), rows = Math.max(1, Math.floor(b)); let posts = ""; for (let i = 0; i <= a; i++) posts += `<rect x="${x + i * k - 2}" y="${y - 5}" width="4" height="10" fill="${ink}"/><rect x="${x + i * k - 2}" y="${y + h - 5}" width="4" height="10" fill="${ink}"/>`;
+    return { bild: szene(`<rect width="320" height="140" fill="#a9c77c"/><rect x="${x}" y="${y}" width="${w}" height="${h}" fill="#8a5a36" stroke="#5c3b22" stroke-width="2"/>${Array.from({ length: cols * rows }, (_, i) => `<circle cx="${x + (i % cols + .5) * w / cols}" cy="${y + (Math.floor(i / cols) + .5) * h / rows}" r="${Math.min(4, w / cols * .25, h / rows * .25)}" fill="#6fbf5a"/>`).join("")}<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="none" stroke="#f3efe6" stroke-width="2.5" stroke-dasharray="2 3"/>${posts}${schild(12, 10, "Gemüsebeet", 104)}`),
+      satz: `Mit ${U} m Zaun steckst du ein Beet von ${fmt(a, 1)} m mal ${fmt(b, 1)} m ab: ${fmt(a * b, 2)} m² Platz zum Pflanzen.` };
   },
   steuer() { return [{ regler: "U", label: "Zaun (Umfang)", min: 12, max: 36, step: 2, wert: um.U, farbe: "var(--tinte)", text: um.U + " m", set: v => { um.U = v; um.a = Math.min(um.a, v / 2 - .5); } }, { regler: "ua", label: "Seite a", min: .5, max: um.U / 2 - .5, step: .5, wert: um.a, farbe: "var(--a)", text: fmt(um.a, 1) + " m", set: v => um.a = v }]; }
 };

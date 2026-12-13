@@ -14,14 +14,16 @@ const z2 = { r: 3, b: 5, mit: false, sel: null };
 const z3 = { prev: 1, sens: 99, spez: 95 };
 const z4 = { n: 20, p: .5, k: 10, modus: "genau" };
 
-function neu(ger = z1.ger) { z1.ger = ger; z1.res = []; z1.cnt = Array(GER[ger].lab.length).fill(0); z1.h = []; z1.sN = 0; z1.sH = 0; }
+let anim = null;
+function neu(ger = z1.ger) {
+  if (anim) { cancelAnimationFrame(anim.id); anim = null; } // offene Würfe des alten Geräts verwerfen
+  z1.ger = ger; z1.res = []; z1.cnt = Array(GER[ger].lab.length).fill(0); z1.h = []; z1.sN = 0; z1.sH = 0; }
 function einmal() {
   const G = GER[z1.ger], p = G.p(); let u = Math.random(), j = 0;
   while (j < p.length - 1 && u >= p[j]) { u -= p[j]; j++; }
   const Ln = z1.res.length; if (Ln >= 3 && z1.res[Ln - 1] === G.ziel && z1.res[Ln - 2] === G.ziel && z1.res[Ln - 3] === G.ziel) { z1.sN++; if (j === G.ziel) z1.sH++; }
   z1.res.push(j); z1.cnt[j]++; z1.h.push(z1.cnt[G.ziel] / z1.res.length);
 }
-let anim = null;
 function wuerfeln(k, sofort) {
   if (anim) { anim.rest && Array.from({ length: anim.rest }, einmal); cancelAnimationFrame(anim.id); anim = null; }
   if (sofort || MW.still || k < 10) { for (let i = 0; i < k; i++) einmal(); return; }
@@ -85,13 +87,14 @@ const vZufall = {
       ["a", `„${G.kurz}“ minus erwartete Anzahl`, n ? fmt(k - n * pt, 1) : "–"], ["m", `nach 3× „${G.kurz}“ wieder „${G.kurz}“`, z1.sN ? `${z1.sH} von ${z1.sN}` : "noch keine Serie"]];
   },
   szene() {
-    const G = GER[z1.ger], j = z1.res.length ? z1.res[z1.res.length - 1] : 0, ink = "#1f2a2c";
+    const G = GER[z1.ger], leer = !z1.res.length, j = leer ? 0 : z1.res[z1.res.length - 1], ink = "#1f2a2c";
     let gross;
-    if (z1.ger === "muenze") gross = `<ellipse cx="160" cy="114" rx="44" ry="8" fill="rgba(0,0,0,.18)"/><circle cx="160" cy="72" r="40" fill="${j ? "#7fd3b8" : "#f2c766"}" stroke="${ink}" stroke-width="3"/><circle cx="160" cy="72" r="31" fill="none" stroke="${ink}" stroke-width="1.5" opacity=".4"/><text x="160" y="84" text-anchor="middle" font-size="34" font-weight="700" fill="${ink}">${j ? "Z" : "K"}</text>`;
+    if (leer && z1.ger !== "urne") gross = `<ellipse cx="160" cy="116" rx="46" ry="8" fill="rgba(0,0,0,.18)"/>` + (z1.ger === "muenze" ? `<circle cx="160" cy="72" r="40" fill="none" stroke="${ink}" stroke-width="3" stroke-dasharray="7 6" opacity=".45"/>` : `<rect x="122" y="34" width="76" height="76" rx="14" fill="none" stroke="${ink}" stroke-width="3" stroke-dasharray="7 6" opacity=".45"/>`) + `<text x="160" y="84" text-anchor="middle" font-size="30" font-weight="700" fill="${ink}" opacity=".45">?</text>`;
+    else if (z1.ger === "muenze") gross = `<ellipse cx="160" cy="114" rx="44" ry="8" fill="rgba(0,0,0,.18)"/><circle cx="160" cy="72" r="40" fill="${j ? "#7fd3b8" : "#f2c766"}" stroke="${ink}" stroke-width="3"/><circle cx="160" cy="72" r="31" fill="none" stroke="${ink}" stroke-width="1.5" opacity=".4"/><text x="160" y="84" text-anchor="middle" font-size="34" font-weight="700" fill="${ink}">${j ? "Z" : "K"}</text>`;
     else if (z1.ger === "wuerfel") { const pp = { 1: [[0, 0]], 2: [[-1, -1], [1, 1]], 3: [[-1, -1], [0, 0], [1, 1]], 4: [[-1, -1], [1, -1], [-1, 1], [1, 1]], 5: [[-1, -1], [1, -1], [0, 0], [-1, 1], [1, 1]], 6: [[-1, -1], [1, -1], [-1, 0], [1, 0], [-1, 1], [1, 1]] }[j + 1]; gross = `<ellipse cx="160" cy="116" rx="46" ry="8" fill="rgba(0,0,0,.18)"/><g transform="rotate(-8 160 72)"><rect x="122" y="34" width="76" height="76" rx="14" fill="#fff" stroke="${ink}" stroke-width="3"/>${pp.map(([a, b]) => `<circle cx="${160 + a * 20}" cy="${72 + b * 20}" r="7" fill="${j === 5 ? "#e0674a" : ink}"/>`).join("")}</g>`; }
-    else { const nR = Math.round(z1.pu * 10); gross = `<path d="M96 40 h96 v8 h-8 v58 a10 10 0 0 1 -10 10 h-60 a10 10 0 0 1 -10 -10 v-58 h-8z" fill="#f4f8fb" stroke="${ink}" stroke-width="3"/>${Array.from({ length: 10 }, (_, i) => `<circle cx="${118 + (i % 5) * 13}" cy="${100 - Math.floor(i / 5) * 14}" r="6" fill="${i < nR ? "#e0674a" : "#2f7bd6"}"/>`).join("")}<circle cx="232" cy="92" r="18" fill="${j ? "#2f7bd6" : "#e0674a"}" stroke="${ink}" stroke-width="2.5"/><text x="232" y="128" text-anchor="middle" font-size="12" fill="${ink}">gezogen</text>`; }
+    else { const nR = Math.round(z1.pu * 10); gross = `<path d="M96 40 h96 v8 h-8 v58 a10 10 0 0 1 -10 10 h-60 a10 10 0 0 1 -10 -10 v-58 h-8z" fill="#f4f8fb" stroke="${ink}" stroke-width="3"/>${Array.from({ length: 10 }, (_, i) => `<circle cx="${118 + (i % 5) * 13}" cy="${100 - Math.floor(i / 5) * 14}" r="6" fill="${i < nR ? "#e0674a" : "#2f7bd6"}"/>`).join("")}${leer ? `<circle cx="232" cy="92" r="18" fill="none" stroke="${ink}" stroke-width="2.5" stroke-dasharray="5 4" opacity=".5"/><text x="232" y="128" text-anchor="middle" font-size="12" fill="${ink}">noch nichts gezogen</text>` : `<circle cx="232" cy="92" r="18" fill="${j ? "#2f7bd6" : "#e0674a"}" stroke="${ink}" stroke-width="2.5"/><text x="232" y="128" text-anchor="middle" font-size="12" fill="${ink}">gezogen</text>`}`; }
     const satz = z1.ger === "urne" ? `In der Urne sind ${pct(z1.pu, 0)} der Kugeln rot. Nach jedem Zug kommt die Kugel zurück: Jeder Zug beginnt von vorn.` : z1.ger === "muenze" ? "Eine Münze hat kein Gedächtnis: Kopf und Zahl sind bei jedem Wurf gleich wahrscheinlich, auch nach einer langen Serie." : "Ein fairer Würfel zeigt jede Zahl mit der Wahrscheinlichkeit 1/6, egal was vorher fiel.";
-    return { bild: szene(`<rect width="320" height="140" fill="#e4efe9"/><rect y="112" width="320" height="28" fill="#b88a5a"/>${schild(12, 12, z1.ger === "muenze" ? "Münzwurf" : z1.ger === "wuerfel" ? "Würfeln" : "Ziehen mit Zurücklegen", z1.ger === "urne" ? 178 : 96)}${gross}<text x="300" y="34" text-anchor="end" font-size="12" fill="${ink}">letzter Versuch</text>`), satz };
+    return { bild: szene(`<rect width="320" height="140" fill="#e4efe9"/><rect y="112" width="320" height="28" fill="#b88a5a"/>${schild(12, 12, z1.ger === "muenze" ? "Münzwurf" : z1.ger === "wuerfel" ? "Würfeln" : "Ziehen mit Zurücklegen", z1.ger === "urne" ? 178 : 96)}${gross}<text x="300" y="34" text-anchor="end" font-size="12" fill="${ink}">${leer ? "noch kein Wurf" : "letzter Versuch"}</text>`), satz };
   },
   steuer() {
     const o = [{ seg: [["muenze", "Münze"], ["wuerfel", "Würfel"], ["urne", "Urne"]], wert: z1.ger, set: g => { neu(g); wuerfeln(20, true); } }];
@@ -147,9 +150,10 @@ const vBaum = {
   klick(k) { z2.sel = z2.sel === k ? null : k; },
   werte() { const Lz = baumDaten(); return Lz.map(l => [l.k === "RR" ? "a" : l.k === "BB" ? "s" : "b", `P(${l.k})`, pct(l.p)]); },
   szene() {
-    const t = z2.r + z2.b, sel = auswahl(), ink = "#1f2a2c", pf = sel.size === 1 ? [...sel][0] : null;
+    const t = z2.r + z2.b, sel = auswahl(), ink = "#1f2a2c", pf = sel.size === 1 ? [...sel][0] : null, pfs = sel.size === 2 ? [...sel] : [];
     const kugeln = Array.from({ length: t }, (_, i) => `<circle cx="${100 + (i % 4) * 18 + (Math.floor(i / 4) % 2) * 6}" cy="${106 - Math.floor(i / 4) * 16}" r="8" fill="${i < z2.r ? "#e0674a" : "#2f7bd6"}" stroke="${ink}" stroke-width="1.5"/>`).join("");
-    const gezogen = pf ? [0, 1].map(i => `<circle cx="${230 + i * 46}" cy="96" r="13" fill="${pf[i] === "R" ? "#e0674a" : "#2f7bd6"}" stroke="${ink}" stroke-width="2"/><text x="${230 + i * 46}" y="126" text-anchor="middle" font-size="11" fill="${ink}">${i + 1}. Zug</text>`).join("") : `<text x="253" y="100" text-anchor="middle" font-size="13" fill="${ink}">Pfad antippen</text>`;
+    const ball = (x, y, c) => `<circle cx="${x}" cy="${y}" r="12" fill="${c === "R" ? "#e0674a" : "#2f7bd6"}" stroke="${ink}" stroke-width="2"/>`;
+    const gezogen = pfs.length ? `<text x="214" y="46" text-anchor="middle" font-size="11" fill="${ink}">1. Zug</text><text x="250" y="46" text-anchor="middle" font-size="11" fill="${ink}">2. Zug</text>` + pfs.map((q, i) => ball(214, 66 + i * 42, q[0]) + ball(250, 66 + i * 42, q[1])).join("") + `<text x="232" y="92" text-anchor="middle" font-size="12" font-weight="700" fill="${ink}">oder</text>` : pf ? [0, 1].map(i => `<circle cx="${230 + i * 46}" cy="96" r="13" fill="${pf[i] === "R" ? "#e0674a" : "#2f7bd6"}" stroke="${ink}" stroke-width="2"/><text x="${230 + i * 46}" y="126" text-anchor="middle" font-size="11" fill="${ink}">${i + 1}. Zug</text>`).join("") : `<text x="253" y="100" text-anchor="middle" font-size="13" fill="${ink}">Pfad antippen</text>`;
     return { bild: szene(`<rect width="320" height="140" fill="#e4efe9"/><path d="M80 40 h96 v8 h-8 v62 a10 10 0 0 1 -10 10 h-60 a10 10 0 0 1 -10 -10 v-62 h-8z" fill="#f4f8fb" stroke="${ink}" stroke-width="3"/>${kugeln}${schild(12, 8, "Urne", 64)}${gezogen}`),
       satz: `In der Urne liegen ${z2.r} rote und ${z2.b} blaue Kugeln. Du ziehst zweimal, ${z2.mit ? "die erste Kugel kommt zurück" : "die erste Kugel bleibt draußen"}.` };
   },
@@ -171,7 +175,7 @@ const vTafel = {
   etikett() { const D = tafelDaten(); return `P(krank | positiv) = <span class="zahl">${pct(D.ppv)}</span>`; },
   erklaer() { const D = tafelDaten(); return `<b>Von ${D.pos} positiven Tests sind nur ${D.TP} wirklich krank.</b> Der Test erkennt ${z3.sens} % der Kranken. Weil es aber viel mehr Gesunde gibt, sind unter den Positiven viele Fehlalarme. „Positiv, wenn krank“ ist nicht „krank, wenn positiv“.`; },
   svg(W, H) {
-    const D = tafelDaten(), tabH = H > 520 ? 118 : 0, top = TOP + 44, AH = H - top - (W < 560 ? 52 : 34) - tabH, AW = W - 64;
+    const D = tafelDaten(), kompakt = H <= 520, tabH = kompakt ? 84 : 118, top = TOP + 44, AH = H - top - (W < 560 ? 52 : 34) - tabH, AW = W - 64;
     let best = { c: 0 };
     for (let rw = 6; rw <= 60; rw++) { const cols = Math.ceil(D.pos / rw) + Math.ceil(D.neg / rw) + 2, c = Math.min(AW / cols, AH / rw); if (c > best.c) best = { c, rw }; }
     const { c, rw } = best, r = c * .36, pc = Math.ceil(D.pos / rw), x0 = 32, xn = x0 + (pc + 2) * c;
@@ -184,17 +188,17 @@ const vTafel = {
     const yl = top + rw * c + 22;
     s += C(x0 + 6, yl - 5, 6, F.a) + T(x0 + 18, yl, "krank", { s: 13, f: F.leise }) + C(x0 + 82, yl - 5, 6, F.sky) + T(x0 + 94, yl, "gesund", { s: 13, f: F.leise }) + T(W < 560 ? x0 : W - 32, W < 560 ? yl + 18 : yl, "gefüllt: Test positiv · Ring: Test negativ", { s: 13, a: W < 560 ? "start" : "end", f: F.leise });
     if (tabH) {
-      const ty = yl + 26, cw = Math.min(150, (W - 64) / 4), tx = x0, row = (y, cells, fs) => cells.map((v, i) => T(tx + (i + .5) * cw + (i ? 0 : -cw * .25), y, v, { s: 14, a: "middle", f: fs[i] || F.kreide, w: i ? 600 : 500, k: i ? "z" : "" })).join("");
-      s += L(tx, ty + 8, tx + 4 * cw, ty + 8, F.schwach, 1) + row(ty, ["", "positiv", "negativ", "Summe"], [F.leise, F.leise, F.leise, F.leise]);
-      s += row(ty + 30, ["krank", D.TP, D.FN, D.k], [F.a, F.a, F.a]) + row(ty + 58, ["gesund", D.FP, D.TN, D.g], [F.sky, F.sky, F.sky]) + row(ty + 86, ["Summe", D.pos, D.neg, D.N], [F.leise]);
-      s += R(tx + cw, ty + 12, cw, 82, "rgba(246,196,83,.1)", `rx="6" stroke="${F.gold}" stroke-width="1.5"`);
+      const ty = yl + (kompakt ? 22 : 26), off = kompakt ? [0, 19, 38, 57] : [0, 30, 58, 86], cw = Math.min(150, (W - 64) / 4), tx = x0, row = (y, cells, fs) => cells.map((v, i) => T(tx + (i + .5) * cw + (i ? 0 : -cw * .25), y, v, { s: kompakt ? 12.5 : 14, a: "middle", f: fs[i] || F.kreide, w: i ? 600 : 500, k: i ? "z" : "" })).join("");
+      s += L(tx, ty + (kompakt ? 5 : 8), tx + 4 * cw, ty + (kompakt ? 5 : 8), F.schwach, 1) + row(ty, ["", "positiv", "negativ", "Summe"], [F.leise, F.leise, F.leise, F.leise]);
+      s += row(ty + off[1], ["krank", D.TP, D.FN, D.k], [F.a, F.a, F.a]) + row(ty + off[2], ["gesund", D.FP, D.TN, D.g], [F.sky, F.sky, F.sky]) + row(ty + off[3], ["Summe", D.pos, D.neg, D.N], [F.leise]);
+      s += R(tx + cw, ty + (kompakt ? 8 : 12), cw, kompakt ? 58 : 82, "rgba(246,196,83,.1)", `rx="6" stroke="${F.gold}" stroke-width="1.5"`);
     }
     return s;
   },
   werte() { const D = tafelDaten(); return [["s", "P(positiv | krank)", pct(z3.sens / 100, 0)], ["g", "P(krank | positiv)", pct(D.ppv)], ["", "Fehlalarme", `${D.FP} von ${D.pos}`], ["a", "Kranke übersehen", D.FN]]; },
   szene() {
     const D = tafelDaten(), ink = "#1f2a2c";
-    return { bild: szene(`<rect width="320" height="140" fill="#e4efe9"/>${schild(12, 12, "Schnelltest", 104)}<rect x="28" y="62" width="150" height="40" rx="12" fill="#fff" stroke="${ink}" stroke-width="3"/><rect x="48" y="72" width="40" height="20" rx="4" fill="#f3e9d6" stroke="${ink}" stroke-width="1.5"/><line x1="60" y1="72" x2="60" y2="92" stroke="#c0392b" stroke-width="3"/><line x1="74" y1="72" x2="74" y2="92" stroke="#c0392b" stroke-width="3"/><circle cx="148" cy="82" r="9" fill="none" stroke="${ink}" stroke-width="2"/><text x="72" y="118" text-anchor="middle" font-size="12" fill="${ink}">C</text><text x="58" y="58" font-size="11" fill="${ink}">T   C</text><text x="252" y="64" text-anchor="middle" font-size="28" font-weight="700" fill="#c0392b">${D.TP}</text><text x="252" y="84" text-anchor="middle" font-size="12" fill="${ink}">von ${D.pos} Positiven</text><text x="252" y="100" text-anchor="middle" font-size="12" fill="${ink}">sind wirklich krank</text>`),
+    return { bild: szene(`<rect width="320" height="140" fill="#e4efe9"/>${schild(12, 12, "Schnelltest", 104)}<rect x="28" y="62" width="150" height="40" rx="12" fill="#fff" stroke="${ink}" stroke-width="3"/><rect x="48" y="72" width="40" height="20" rx="4" fill="#f3e9d6" stroke="${ink}" stroke-width="1.5"/><line x1="60" y1="72" x2="60" y2="92" stroke="#c0392b" stroke-width="3"/><line x1="74" y1="72" x2="74" y2="92" stroke="#c0392b" stroke-width="3"/><circle cx="148" cy="82" r="9" fill="none" stroke="${ink}" stroke-width="2"/><text x="58" y="58" font-size="11" fill="${ink}">T   C</text><text x="252" y="64" text-anchor="middle" font-size="28" font-weight="700" fill="#c0392b">${D.TP}</text><text x="252" y="84" text-anchor="middle" font-size="12" fill="${ink}">von ${D.pos} Positiven</text><text x="252" y="100" text-anchor="middle" font-size="12" fill="${ink}">sind wirklich krank</text>`),
       satz: `Von 1000 Getesteten sind ${D.k} krank. Der Test zeigt ${D.pos}-mal zwei Striche, davon ${D.FP}-mal bei Gesunden.`,
       grenze: "Die Werte hängen davon ab, wer getestet wird: Mit Krankheitszeichen ist der Anteil der Kranken viel höher." };
   },
@@ -248,7 +252,7 @@ MW.bereich("zufall", {
   name: "Zufall", kl: "Kl. 5–13", lead: "Wirf, ziehe und zähle. Das Modell zeigt, was der Zufall auf lange Sicht tut – und was nicht.",
   ansichten: [vZufall, vBaum, vTafel, vBino],
   karten: [
-    ["Nach fünfmal Kopf muss Zahl kommen.", "<b>Nein.</b> Die Münze hat kein Gedächtnis. Nach drei Kopf in Folge kommt in etwa der Hälfte der Fälle wieder Kopf (Wert unten im Pult).", () => { neu("muenze"); wuerfeln(5000, true); return "zufall"; }],
+    ["Nach fünfmal Kopf muss Zahl kommen.", "<b>Nein.</b> Die Münze hat kein Gedächtnis. Nach drei Kopf in Folge kommt in etwa der Hälfte der Fälle wieder Kopf (im Modell: Wert „nach 3× Kopf wieder Kopf“).", () => { neu("muenze"); wuerfeln(5000, true); return "zufall"; }],
     ["Je mehr Würfe, desto kleiner der Abstand zwischen Anzahl und Erwartung.", "<b>Nur beim Anteil.</b> Der Anteil rückt an 50 % heran, der Abstand der Anzahlen kann wachsen. Vergleiche nach 100 und nach 1000 Würfen.", () => { neu("muenze"); wuerfeln(1000, true); return "zufall"; }],
     ["Bei sechs Würfen kommt bestimmt eine 6.", "<b>Nein.</b> Mindestens eine 6 kommt nur mit 1 − (5/6)⁶ ≈ 66,5 %. Probiere mehrmals „Neu“ und sechsmal „1×“.", () => { neu("wuerfel"); wuerfeln(6, true); return "zufall"; }],
     ["Beim zweiten Zug ist die Wahrscheinlichkeit dieselbe wie beim ersten.", "<b>Nur mit Zurücklegen.</b> Ohne Zurücklegen fehlt eine Kugel: Die zweite Stufe zeigt andere Brüche.", () => { Object.assign(z2, { r: 3, b: 5, mit: false, sel: null }); return "baum"; }],

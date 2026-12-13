@@ -3,7 +3,9 @@
 {
 const { F, fmt, pct, gcd, kgv, clamp, dezimal, fr, T, FR, FRw, L, C, R, szene, schild, griff, stepper } = MW;
 const TOP = 72;
+const TEILE = { 1: "Ganzen", 2: "Halben", 3: "Dritteln", 4: "Vierteln", 5: "Fünfteln", 6: "Sechsteln", 7: "Siebteln", 8: "Achteln", 9: "Neunteln", 10: "Zehnteln", 12: "Zwölfteln" };
 const lay = {}; // Lage der Ziehpunkte aus dem letzten Zeichnen
+let fest = null; // Maßstab des Zahlenstrahls, solange der Punkt gezogen wird
 
 const s1 = { z: 3, n: 4, letzte: null };
 const s2 = { za: 1, na: 3, zb: 1, nb: 4, hn: false };
@@ -42,17 +44,19 @@ const vBruch = {
   erklaer() {
     const { z, n, letzte } = s1, g = gcd(z, n) || 1;
     if (letzte) return `<b>${letzte.art === "kurz" ? "Gekürzt" : "Erweitert"}:</b> Aus ${fr(letzte.z, letzte.n)} wurde ${fr(z, n)}. Es sind ${letzte.art === "kurz" ? "weniger, größere" : "mehr, kleinere"} Stücke, aber gleich viel Schokolade. Der Punkt auf dem Zahlenstrahl bleibt stehen.`;
-    return `<b>${fr(z, n)} ist eine einzige Zahl:</b> ${z} von ${n} gleich großen Stücken einer Tafel. Auf dem Zahlenstrahl ist das genau ein Punkt bei ${dezimal(z, n)}.` +
-      (n % 3 === 0 && g !== n && (n / g) % 3 === 0 ? " Die Dezimalzahl hat eine Periode: Die Ziffern unter dem Strich wiederholen sich ohne Ende." : "");
+    let d = n / g; while (d % 2 === 0) d /= 2; while (d % 5 === 0) d /= 5;
+    const stuecke = n === 1 ? `${z} ${z === 1 ? "ganze Tafel" : "ganze Tafeln"} (nicht in Stücke geteilt)` : z > n ? `${z} Stücke, von denen je ${n} gleich große eine Tafel ergeben` : `${z} von ${n} gleich großen Stücken einer Tafel`;
+    return `<b>${fr(z, n)} ist eine einzige Zahl:</b> ${stuecke}. Auf dem Zahlenstrahl ist das genau ein Punkt bei ${dezimal(z, n)}.` +
+      (d > 1 ? " Die Dezimalzahl hat eine Periode: Die Ziffern unter dem Strich wiederholen sich ohne Ende." : "");
   },
   svg(W, H) {
-    const { z, n } = s1, val = z / n, max = z > n ? 2 : 1, x0 = W < 520 ? 24 : 40, SW = W - 2 * x0, u = SW / max;
+    const { z, n } = s1, val = z / n, max = fest ? fest.max : z > n ? 2 : 1, x0 = W < 520 ? 24 : 40, SW = W - 2 * x0, u = SW / max;
     const th = clamp(Math.min(u * .5, H - TOP - 206), 36, 170), y0 = TOP + 36 + Math.max(0, (H - TOP - th - 206) / 2), ys = y0 + th + 64;
     let s = "";
     for (let g = 0; g < max; g++) s += tafel(x0 + g * u, y0, u, th, n, clamp(z - g * n, 0, n), "schoko", "z:", g * n);
     s += stepper(x0, y0 - 22, `Zähler ${z}`, "z-", "z+", "start", F.a, [z <= 0, z >= 2 * n]) + stepper(x0 + SW, y0 - 22, `Nenner ${n}`, "n-", "n+", "end", F.b, [n <= 1, n >= 12]);
     const xp = x0 + val * u, st = strahl(x0, SW, ys, max, n, 0, F.leise);
-    lay.bruch = { x0, u };
+    lay.bruch = { x0, u, max };
     s += L(xp, y0 + th + 4, xp, ys - 12, F.gold, 2, 'stroke-dasharray="5 6"') + st.s + griff(xp, ys, "p", F.gold);
     const fw = FRw(z, n, 26), lab = `= ${dezimal(z, n)}`, bw = fw + 16 + lab.length * 11, xl = clamp(xp - fw / 2, 8, W - bw - 8);
     s += FR(xl + fw / 2, ys + 72, z, n, 26, F.gold) + T(xl + fw + 10, ys + 80, lab, { s: 22, f: F.gold, k: "m h", w: 600 });
@@ -65,7 +69,10 @@ const vBruch = {
     else if (k === "z-") s1.z = Math.max(0, s1.z - 1); else if (k === "z+") s1.z = Math.min(2 * s1.n, s1.z + 1);
     else if (k === "n-") { s1.n = Math.max(1, s1.n - 1); s1.z = Math.min(s1.z, 2 * s1.n); } else if (k === "n+") s1.n = Math.min(12, s1.n + 1);
   },
-  griff(name, x) { if (x === undefined) return; const L0 = lay.bruch; s1.letzte = null; s1.z = clamp(Math.round((x - L0.x0) / L0.u * s1.n), 0, 2 * s1.n); },
+  griff(name, x, y, phase) {
+    if (phase === "start") { fest = { max: lay.bruch.max }; return; } if (phase === "ende") { fest = null; return; }
+    if (x === undefined) return; const L0 = fest || lay.bruch; s1.letzte = null; s1.z = clamp(Math.round((x - lay.bruch.x0) / lay.bruch.u * s1.n), 0, (L0.max || 2) * s1.n);
+  },
   werte() {
     const { z, n } = s1, g = gcd(z, n) || 1, ganz = Math.floor(z / n), rest = z % n;
     return [["g", "Dezimalzahl", dezimal(z, n)], ["g", "Prozent", pct(z / n, 1)],
@@ -93,12 +100,12 @@ const vBruch = {
     return [
       { regler: "z", label: "Zähler", min: 0, max: 2 * n, step: 1, wert: z, farbe: "var(--a)", text: z, set: v => { s1.z = v; s1.letzte = null; } },
       { regler: "n", label: "Nenner", min: 1, max: 12, step: 1, wert: n, farbe: "var(--b)", text: n, set: v => { s1.n = v; s1.z = Math.min(s1.z, 2 * v); s1.letzte = null; } },
-      { knoepfe: [["Erweitern ×2", () => erw(2), undefined, n * 2 > 12], ["Erweitern ×3", () => erw(3), undefined, n * 3 > 12], ["Kürzen", kurz, undefined, g === 1]] }
+      { knoepfe: [["Erweitern ×2", () => erw(2), undefined, n * 2 > 12], ["Erweitern ×3", () => erw(3), undefined, n * 3 > 12], ["Kürzen", kurz, undefined, g === 1 || z === 0]] }
     ];
   }
 };
 function erw(f) { s1.letzte = { art: "erw", z: s1.z, n: s1.n }; s1.z *= f; s1.n *= f; }
-function kurz() { const g = gcd(s1.z, s1.n) || 1; s1.letzte = { art: "kurz", z: s1.z, n: s1.n }; s1.z /= g; s1.n /= g; }
+function kurz() { if (s1.z === 0) return; const g = gcd(s1.z, s1.n) || 1; s1.letzte = { art: "kurz", z: s1.z, n: s1.n }; s1.z /= g; s1.n /= g; }
 
 /* ---------- 2. Vergleichen ---------- */
 const vVergl = {
@@ -108,7 +115,8 @@ const vVergl = {
   erklaer() {
     const { za, na, zb, nb, hn } = s2, H = kgv(na, nb), zA = za * H / na, zB = zb * H / nb;
     if (hn) return `<b>Gleichnamig gemacht:</b> Beide Tafeln in ${H} gleiche Stücke geteilt. A hat ${zA}, B hat ${zB} davon. Jetzt entscheidet der Zähler.`;
-    if (na !== nb && za === zb) return `<b>Gleicher Zähler, verschiedene Nenner:</b> Je mehr Stücke eine Tafel hat, desto kleiner ist jedes Stück. Darum ist ${fr(za, Math.max(na, nb))} kleiner als ${fr(za, Math.min(na, nb))}.`;
+    if (na !== nb && za === zb && za > 0) return `<b>Gleicher Zähler, verschiedene Nenner:</b> Je mehr Stücke eine Tafel hat, desto kleiner ist jedes Stück. Darum ist ${fr(za, Math.max(na, nb))} kleiner als ${fr(za, Math.min(na, nb))}.`;
+    if (za * nb === zb * na) return `<b>Beide Brüche sind gleich groß:</b> Sie liegen auf demselben Punkt des Zahlenstrahls${za === 0 ? " (beide sind 0)" : ""}. Verschieden sind nur die Stücke, in die die Tafeln geteilt sind.`;
     return `<b>Beide Tafeln sind gleich groß.</b> Der Punkt weiter rechts auf dem Zahlenstrahl ist der größere Bruch. Mit dem Hauptnenner ${H} siehst du es auch an den Zählern.`;
   },
   svg(W, H) {
@@ -168,7 +176,9 @@ const vRechn = {
     const { op, za, na, zb, nb, falsch } = s3, a = za / na, b = zb / nb, H = kgv(na, nb);
     if (op === "plus") {
       const t = `<b>Erst gleich große Stücke:</b> Mit dem Hauptnenner ${H} wird ${fr(za, na)} zu ${fr(za * H / na, H)} und ${fr(zb, nb)} zu ${fr(zb * H / nb, H)}. Dann werden nur die Zähler addiert.`;
-      return falsch ? t + ` Das falsche Ergebnis ${fr(za + zb, na + nb)} liegt auf dem Strahl ${(za + zb) / (na + nb) < Math.max(a, b) ? "sogar links von einem Summanden" : "an der falschen Stelle"}: Eine Summe kann nicht kleiner sein als ihre Teile.` : t;
+      if (!falsch) return t;
+      const fv = (za + zb) / (na + nb), links = fv < Math.max(a, b) - 1e-9, gleich = Math.abs(fv - (a + b)) < 1e-9;
+      return t + ` Das falsche Ergebnis ${fr(za + zb, na + nb)} ` + (gleich ? "liegt hier zufällig am selben Punkt wie die richtige Summe, weil beide Summanden 0 sind." : links ? "liegt auf dem Strahl sogar links von einem Summanden: Eine Summe kann nicht kleiner sein als ihre Teile." : "liegt genau bei einem Summanden, als wäre nichts dazugekommen. Die Summe muss weiter rechts liegen.");
     }
     const pr = a * b;
     return `<b>${fr(za, na)} von ${fr(zb, nb)}:</b> Die gelbe Fläche ist ${pr < Math.min(a, b) - 1e-9 ? "kleiner als die rote Spalte und kleiner als die lila Zeile" : "nicht kleiner als beide Faktoren"}. Mit einem Faktor unter 1 wird das Ergebnis kleiner, nicht größer.`;
@@ -185,7 +195,7 @@ const vRechn = {
       const zA = za * Hn / na, zB = zb * Hn / nb, cw = u / Hn;
       for (let i = 0; i < max * Hn; i++) { const f = i < zA ? F.a : i < zA + zB ? F.b : null; s += R(x0 + i * cw + 1, y3, cw - 2, th, f || "rgba(243,239,230,.07)", `rx="3" ${f ? "" : `stroke="${F.schwach}"`}`); }
       s += T(18, y1 + th / 2 + 8, "A", { s: 22, f: F.a, w: 700 }) + T(18, y2 + th / 2 + 8, "B", { s: 22, f: F.b, w: 700 }) + T(18, y3 + th / 2 + 7, "A+B", { s: 17, f: F.gold, w: 700 });
-      s += T(x0 + SW, y3 - 8, `in ${Hn}tel: ${zA} + ${zB} = ${zA + zB} Stücke`, { s: 13, a: "end", f: F.gold, w: 600 });
+      s += T(x0 + SW, y3 - 8, `in ${TEILE[Hn] || "Stücken von 1/" + Hn}: ${zA} + ${zB} = ${zA + zB} ${Hn === 1 ? (zA + zB === 1 ? "Ganzes" : "Ganze") : zA + zB === 1 ? "Stück" : "Stücke"}`, { s: 13, a: "end", f: F.gold, w: 600 });
       const st = strahl(x0, SW, ys, max, Hn, 0), xs = x0 + sum * u;
       s += L(xs, y3 + th + 2, xs, ys - 10, F.gold, 2, 'stroke-dasharray="5 6"') + st.s + punkt(xs, ys, F.gold);
       if (falsch) { const fv = (za + zb) / (na + nb), xf = x0 + fv * u; s += C(xf, ys, 9, "none", `stroke="${F.falsch}" stroke-width="3"`) + L(xf - 6, ys - 6, xf + 6, ys + 6, F.falsch, 3) + L(xf - 6, ys + 6, xf + 6, ys - 6, F.falsch, 3) + FR(xf, ys + 70, za + zb, na + nb, 20, F.falsch) + T(xf + 18, ys + 76, "falsch", { s: 14, f: F.falsch, w: 700, k: "h" }); }
@@ -218,11 +228,11 @@ const vRechn = {
   },
   szene() {
     const { op, za, na, zb, nb } = s3, a = za / na, b = zb / nb;
-    const becher = (cx, top, h, teile) => { let s = `<path d="M${cx - 34} ${top} h68 l-6 ${h} h-56z" fill="#f6f9fb" stroke="#1f2a2c" stroke-width="2.5"/>`, y = top + h; teile.forEach(([v, f]) => { const hh = h * v / 2; s += `<path d="M${cx - 31 + (y - hh - top) * 0} ${y - hh} h${62} l0 ${hh} h-62z" fill="${f}" opacity=".9"/>`; y -= hh; }); for (let i = 1; i <= 2; i++) s += `<line x1="${cx + 18}" y1="${top + h - h * i / 2}" x2="${cx + 34}" y2="${top + h - h * i / 2}" stroke="#1f2a2c" stroke-width="2"/><text x="${cx + 40}" y="${top + h - h * i / 2 + 4}" font-size="11" fill="#1f2a2c">${i} Tasse${i > 1 ? "n" : ""}</text>`; return s; };
+    const becher = (cx, top, h, teile) => { let s = `<path d="M${cx - 34} ${top} h68 l-6 ${h} h-56z" fill="#f6f9fb" stroke="#1f2a2c" stroke-width="2.5"/>`, y = top + h; const hw = yy => 31 - 6 * (yy - top) / h; teile.forEach(([v, f]) => { const hh = h * v / 2; s += `<path d="M${cx - hw(y)} ${y} L${cx + hw(y)} ${y} L${cx + hw(y - hh)} ${y - hh} L${cx - hw(y - hh)} ${y - hh}Z" fill="${f}" opacity=".9"/>`; y -= hh; }); for (let i = 1; i <= 2; i++) s += `<line x1="${cx + 18}" y1="${top + h - h * i / 2}" x2="${cx + 34}" y2="${top + h - h * i / 2}" stroke="#1f2a2c" stroke-width="2"/><text x="${cx + 40}" y="${top + h - h * i / 2 + 4}" font-size="11" fill="#1f2a2c">${i} Tasse${i > 1 ? "n" : ""}</text>`; return s; };
     if (op === "plus") return { bild: szene(`<rect width="320" height="140" fill="#efe7d8"/>${becher(96, 22, 104, [[a, "#e8846a"], [b, "#a68ad8"]])}${schild(196, 16, "Rezept", 96)}<text x="244" y="72" text-anchor="middle" font-size="13" fill="#1f2a2c">Mehl:</text><text x="244" y="94" text-anchor="middle" font-size="15" font-weight="700" fill="#1f2a2c">${za}/${na} + ${zb}/${nb} Tasse</text>`),
       satz: `Ein Rezept braucht ${za}/${na} Tasse Mehl und noch einmal ${zb}/${nb} Tasse. Im Messbecher liegen beide Mengen übereinander.` };
-    return { bild: szene(`<rect width="320" height="140" fill="#efe7d8"/>${becher(96, 22, 104, [[a * b, "#f2c766"], [b - a * b, "rgba(166,138,216,.35)"]])}${schild(196, 16, "Halbes Rezept", 112)}<text x="252" y="76" text-anchor="middle" font-size="13" fill="#1f2a2c">${za}/${na} von ${zb}/${nb} Tasse</text><text x="252" y="98" text-anchor="middle" font-size="15" font-weight="700" fill="#1f2a2c">= ${za * zb}/${na * nb} Tasse</text>`),
-      satz: `Du machst nur ${za}/${na} vom Rezept. Statt ${zb}/${nb} Tasse brauchst du ${za * zb}/${na * nb} Tasse: weniger als vorher.` };
+    return { bild: szene(`<rect width="320" height="140" fill="#efe7d8"/>${becher(96, 22, 104, [[a * b, "#f2c766"], [b - a * b, "rgba(166,138,216,.35)"]])}${za * 2 === na ? schild(196, 16, "Halbes Rezept", 112) : schild(196, 16, "Teil vom Rezept", 120)}<text x="252" y="76" text-anchor="middle" font-size="13" fill="#1f2a2c">${za}/${na} von ${zb}/${nb} Tasse</text><text x="252" y="98" text-anchor="middle" font-size="15" font-weight="700" fill="#1f2a2c">= ${za * zb}/${na * nb} Tasse</text>`),
+      satz: `Du machst ${za === na ? "das ganze" : "nur " + za + "/" + na + " vom"} Rezept. Statt ${zb}/${nb} Tasse brauchst du ${za * zb}/${na * nb} Tasse${a * b < b - 1e-9 ? ": weniger als vorher." : zb === 0 ? ": es war vorher schon nichts." : ": genauso viel wie vorher."}` };
   },
   steuer() {
     const o = [{ seg: [["plus", "A + B"], ["mal", "A · B"]], wert: s3.op, set: v => s3.op = v },
@@ -249,7 +259,7 @@ const vProz = {
     const { modus, G, p, v, q } = s4;
     if (modus === "anteil") return `<b>Der Grundwert ist 100 %.</b> Der Streifen hat oben Euro, unten Prozent. ${p} % des Streifens sind ${euro(G * p / 100)}: der Prozentwert.`;
     if (modus === "aufab") { const g1 = G * (1 + p / 100), g2 = g1 * (1 - p / 100); return `<b>Der Grundwert wechselt.</b> +${p} % rechnet mit ${euro(G)}, −${p} % aber mit ${euro(g1)}. Darum wird mehr abgezogen als vorher dazukam: Am Ende stehen ${euro(g2)} statt ${euro(G)}.`; }
-    return `<b>Prozentpunkte zählen den Abstand, Prozent den Anteil.</b> Von ${v} % auf ${q} % sind es ${Math.abs(q - v)} Prozentpunkte. Gemessen an den alten ${v} % ist das ${v ? (q >= v ? "ein Plus" : "ein Minus") + " von " + fmt(Math.abs(q - v) / v * 100, 1) + " %" : "nicht berechenbar"}.`;
+    return `<b>Prozentpunkte zählen den Abstand, Prozent den Anteil.</b> Von ${v} % auf ${q} % sind es ${Math.abs(q - v)} Prozentpunkte. Gemessen an den alten ${v} % ist das ${v ? (q === v ? "keine Änderung" : (q > v ? "ein Plus" : "ein Minus") + " von " + fmt(Math.abs(q - v) / v * 100, 1) + " %") : "nicht berechenbar"}.`;
   },
   svg(W, H) {
     const { modus, G, p, v, q } = s4; let s = "";
@@ -259,7 +269,10 @@ const vProz = {
       for (let k = 0; k <= 100; k += step) { const x = x0 + SW * k / 100; s += L(x, y0 - 8, x, y0 + bh + 8, F.schwach, 1.5) + T(x, y0 - 16, fmt(G * k / 100, 0) + " €", { s: 13, a: "middle", f: F.leise, k: "z" }) + T(x, y0 + bh + 26, k + " %", { s: 13, a: "middle", f: F.leise, k: "z" }); }
       const xp = x0 + SW * p / 100; lay.proz = { x0, SW };
       s += L(xp, y0 - 54, xp, y0 + bh + 54, F.gold, 2.5) + griff(xp, y0 + bh / 2, "p", F.gold) + T(xp, y0 - 60, `W = ${euro(G * p / 100)}`, { s: 18, a: xp > W - 120 ? "end" : xp < 120 ? "start" : "middle", f: F.gold, w: 700, k: "h" }) + T(xp, y0 + bh + 72, `p = ${p} %`, { s: 18, a: xp > W - 100 ? "end" : xp < 100 ? "start" : "middle", f: F.gold, w: 700, k: "h" });
-      s += T(x0 + SW, y0 - 60, `G = ${euro(G)}`, { s: 15, a: "end", f: F.kreide, w: 600 });
+      const wt = `W = ${euro(G * p / 100)}`, wa = xp > W - 120 ? "end" : xp < 120 ? "start" : "middle", wb = wt.length * 10.5, w0 = wa === "end" ? xp - wb : wa === "start" ? xp : xp - wb / 2, w1 = w0 + wb, gt = `G = ${euro(G)}`, gb = gt.length * 8.6;
+      if (w1 + 12 < x0 + SW - gb) s += T(x0 + SW, y0 - 60, gt, { s: 15, a: "end", f: F.kreide, w: 600 });
+      else if (w0 - 12 > x0 + gb) s += T(x0, y0 - 60, gt, { s: 15, a: "start", f: F.kreide, w: 600 });
+      else s += T(x0 + SW, y0 + bh + 100, gt, { s: 15, a: "end", f: F.kreide, w: 600 });
       return s;
     }
     if (modus === "aufab") {
@@ -269,7 +282,7 @@ const vProz = {
       const y2 = y1 + bh + gap; s += zeile(y2, `+${p} % von ${euro(G)} = +${euro(G * p / 100)}`, F.mint) + R(x0, y2, X(G) - x0, bh, F.gold, 'rx="5" opacity=".55"') + R(X(G), y2, X(g1) - X(G), bh, F.mint, 'rx="5"');
       const y3 = y2 + bh + gap; s += zeile(y3, `−${p} % von ${euro(g1)} = −${euro(g1 - g2)}`, F.a) + R(x0, y3, X(g2) - x0, bh, F.gold, 'rx="5" opacity=".55"') + R(X(g2), y3, X(g1) - X(g2), bh, "none", `rx="5" stroke="${F.a}" stroke-width="2.5" stroke-dasharray="6 4"`);
       lay.aufab = { x0, SW, M }; s += griff(X(g1), y2 + bh / 2, "q", F.mint, 9);
-      s += L(X(G), y1 - 4, X(G), y3 + bh + 14, F.kreide, 2, 'stroke-dasharray="4 5"') + T(X(G), y3 + bh + 32, euro(G), { s: 13, a: "middle", f: F.kreide, k: "z" }) + T(X(g2) - 6, y3 + bh / 2 + 6, euro(g2), { s: 15, a: "end", f: "#1b2528", w: 700 });
+      s += L(X(G), y1 - 4, X(G), y3 + bh + 14, F.kreide, 2, 'stroke-dasharray="4 5"') + T(X(G), y3 + bh + 32, euro(G), { s: 13, a: "middle", f: F.kreide, k: "z" }) + (X(g2) - x0 > euro(g2).length * 8.6 + 14 ? T(X(g2) - 6, y3 + bh / 2 + 6, euro(g2), { s: 15, a: "end", f: "#1b2528", w: 700 }) : T(X(g2) + 8, y3 + bh / 2 + 6, euro(g2), { s: 15, a: "start", f: F.kreide, w: 700, k: "h" }));
       return s;
     }
     const c = clamp(Math.min((W - 120) / 20, (H - TOP - 110) / 10), 8, 28), gw = c * 10, gx1 = W / 2 - gw - 40, gx2 = W / 2 + 40, gy = TOP + 36 + Math.max(0, (H - TOP - 110 - gw) / 2);
@@ -281,7 +294,7 @@ const vProz = {
     return s;
   },
   get tipp() { return s4.modus === "pp" ? "Punkte antippen" : "Punkt ziehen"; },
-  klick(k) { const [a, b] = k.split(":"); if (a === "v") s4.v = +b; else if (a === "q") s4.q = +b === s4.q ? +b - 1 : +b; },
+  klick(k) { const [a, b] = k.split(":"); if (a === "v") s4.v = Math.min(60, +b); else if (a === "q") s4.q = +b === s4.q ? +b - 1 : +b; },
   griff(name, x) {
     if (x === undefined) return;
     if (name === "p") s4.p = clamp(Math.round((x - lay.proz.x0) / lay.proz.SW * 20) * 5, 5, 90);
@@ -298,11 +311,11 @@ const vProz = {
     const tag = (x, y, t, f = "#fffaf0", strich) => `<g transform="translate(${x} ${y})"><path d="M0 0 h78 l18 18 -18 18 h-78z" fill="${f}" stroke="${ink}" stroke-width="2.5" stroke-linejoin="round"/><circle cx="12" cy="18" r="4" fill="${ink}"/><text x="48" y="24" text-anchor="middle" font-size="15" font-weight="700" fill="${ink}">${t}</text>${strich ? `<line x1="22" y1="26" x2="76" y2="10" stroke="#c0392b" stroke-width="3"/>` : ""}</g>`;
     if (modus === "anteil") return { bild: szene(`<rect width="320" height="140" fill="#efe7d8"/>${tag(24, 52, fmt(G, 0) + " €", undefined, true)}${C(150, 70, 26, "#e0674a")}<text x="150" y="76" text-anchor="middle" font-size="15" font-weight="700" fill="#fff">−${p} %</text>${tag(196, 52, fmt(G * (1 - p / 100), 2) + " €", "#fdeec2")}${schild(24, 12, "Rabatt", 84)}`),
       satz: `Im Schlussverkauf gibt es ${p} % Rabatt auf ${euro(G)}: Du sparst ${euro(G * p / 100)} und zahlst ${euro(G * (1 - p / 100))}.` };
-    if (modus === "aufab") { const g1 = G * (1 + p / 100), g2 = g1 * (1 - p / 100); return { bild: szene(`<rect width="320" height="140" fill="#efe7d8"/>${schild(12, 12, "Preisschild", 104)}${tag(8, 64, fmt(G, 0) + " €")}${tag(112, 64, fmt(g1, 0) + " €", "#d8f0e6")}${tag(216, 64, fmt(g2, 0) + " €", "#fbd9cf")}<text x="52" y="124" text-anchor="middle" font-size="12" fill="${ink}">Januar</text><text x="156" y="124" text-anchor="middle" font-size="12" fill="${ink}">+${p} %</text><text x="260" y="124" text-anchor="middle" font-size="12" fill="${ink}">−${p} %</text>`),
+    if (modus === "aufab") { const g1 = G * (1 + p / 100), g2 = g1 * (1 - p / 100), pr = x => Math.abs(x - Math.round(x)) < 1e-9 ? fmt(x, 0) + " €" : euro(x); return { bild: szene(`<rect width="320" height="140" fill="#efe7d8"/>${schild(12, 12, "Preisschild", 104)}${tag(8, 64, pr(G))}${tag(112, 64, pr(g1), "#d8f0e6")}${tag(216, 64, pr(g2), "#fbd9cf")}<text x="52" y="124" text-anchor="middle" font-size="12" fill="${ink}">Januar</text><text x="156" y="124" text-anchor="middle" font-size="12" fill="${ink}">+${p} %</text><text x="260" y="124" text-anchor="middle" font-size="12" fill="${ink}">−${p} %</text>`),
       satz: `Ein Preis steigt um ${p} % und sinkt später um ${p} %. Am Ende kostet es ${euro(g2)}, nicht ${euro(G)}.` }; }
     const bar = (x, val, f, t) => `<rect x="${x}" y="${120 - val * 0.9}" width="56" height="${val * 0.9}" fill="${f}" stroke="${ink}" stroke-width="2"/><text x="${x + 28}" y="${112 - val * 0.9}" text-anchor="middle" font-size="14" font-weight="700" fill="${ink}">${val} %</text><text x="${x + 28}" y="136" text-anchor="middle" font-size="11" fill="${ink}">${t}</text>`;
     return { bild: szene(`<rect width="320" height="140" fill="#efe7d8"/>${schild(12, 12, "Umfrage: mit dem Rad zur Schule", 220)}${bar(150, v, "#e8846a", "2025")}${bar(230, q, "#f2c766", "2026")}<line x1="140" y1="120" x2="300" y2="120" stroke="${ink}" stroke-width="2"/>`),
-      satz: `Der Anteil der Radfahrer steigt von ${v} % auf ${q} %: ${Math.abs(q - v)} Prozentpunkte. Bezogen auf die alten ${v} % ist das ${v ? fmt(Math.abs(q - v) / v * 100, 1) + " %" : "–"}.` };
+      satz: q === v ? `Der Anteil der Radfahrer bleibt bei ${v} %: 0 Prozentpunkte, auch bezogen auf die alten ${v} % ändert sich nichts.` : `Der Anteil der Radfahrer ${q > v ? "steigt" : "sinkt"} von ${v} % auf ${q} %: ${Math.abs(q - v)} Prozentpunkte. Bezogen auf die alten ${v} % ist das ${q > v ? "ein Plus" : "ein Minus"} von ${fmt(Math.abs(q - v) / v * 100, 1)} %.` };
   },
   steuer() {
     const o = [{ seg: [["anteil", "Anteil"], ["aufab", "+ dann −"], ["pp", "Punkte"]], wert: s4.modus, set: m => s4.modus = m }];
