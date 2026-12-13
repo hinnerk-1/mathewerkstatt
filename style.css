@@ -79,6 +79,8 @@ h1 { margin: 0; font: 700 clamp(28px, 3.2vw, 40px)/1.05 "Bricolage Grotesque", s
 .held.blitz { box-shadow: 0 0 0 4px var(--akz), 0 24px 48px -24px rgba(20, 30, 32, .6); }
 #sys { display: block; flex: 1 1 auto; min-height: 0; width: 100%; user-select: none; -webkit-user-select: none; }
 #sys [data-griff] { cursor: grab; }
+/* Auf Griffen und Ecken scrollt der Finger nie die Seite */
+#sys [data-griff], #sys [data-griff] *, #sys [data-ecke], #sys [data-ecke] * { touch-action: none; }
 #sys [data-klick] { cursor: pointer; }
 #sys [data-klick]:hover > rect:first-child, #sys [data-klick]:hover > circle:nth-child(2) { filter: brightness(1.18); }
 .tipp {

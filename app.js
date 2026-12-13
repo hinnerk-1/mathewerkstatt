@@ -84,7 +84,7 @@ sys.addEventListener("pointerdown", e => {
   else if (v.ziehen && v.ziehen.down(x, y, e.target)) ziehtGerade = true;
   else return;
   try { sys.setPointerCapture(e.pointerId); } catch (_) { /* synthetisch */ }
-  e.preventDefault(); anzeigen();
+  e.preventDefault();   // nicht neu zeichnen: sonst verliert der Finger seinen Griff und die Seite scrollt mit
 });
 sys.addEventListener("pointermove", e => {
   const [x, y] = punkt(e), v = ansicht();
