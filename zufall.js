@@ -173,7 +173,13 @@ function tafelDaten() {
 const vTafel = {
   id: "tafel", name: "Test", kl: "Kl. 10–13",
   etikett() { const D = tafelDaten(); return `P(krank | positiv) = <span class="zahl">${pct(D.ppv)}</span>`; },
-  erklaer() { const D = tafelDaten(); return `<b>Von ${D.pos} positiven Tests sind nur ${D.TP} wirklich krank.</b> Der Test erkennt ${z3.sens} % der Kranken. Weil es aber viel mehr Gesunde gibt, sind unter den Positiven viele Fehlalarme. „Positiv, wenn krank“ ist nicht „krank, wenn positiv“.`; },
+  erklaer() {
+    const D = tafelDaten();
+    if (!D.pos) return `<b>Kein Test ist positiv.</b> Dann lässt sich „krank, wenn positiv“ nicht berechnen.`;
+    if (!D.FP) return `<b>Alle ${D.pos} positiven Tests sind wirklich krank</b> – es gibt keine Fehlalarme. Senke „erkennt Gesunde“ oder die Zahl der Kranken: Dann trennen sich „positiv, wenn krank“ und „krank, wenn positiv“.`;
+    if (D.ppv < .5) return `<b>Von ${D.pos} positiven Tests sind nur ${D.TP} wirklich krank.</b> Der Test erkennt ${z3.sens} % der Kranken. Weil es aber viel mehr Gesunde gibt, sind unter den Positiven viele Fehlalarme. „Positiv, wenn krank“ ist nicht „krank, wenn positiv“.`;
+    return `<b>Von ${D.pos} positiven Tests sind ${D.TP} wirklich krank</b>, ${D.FP} sind Fehlalarme. Je seltener die Krankheit, desto größer wird der Anteil der Fehlalarme unter den Positiven.`;
+  },
   svg(W, H) {
     const D = tafelDaten(), kompakt = H <= 520, tabH = kompakt ? 84 : 118, top = TOP + 44, AH = H - top - (W < 560 ? 52 : 34) - tabH, AW = W - 64;
     let best = { c: 0 };
@@ -188,7 +194,7 @@ const vTafel = {
     const yl = top + rw * c + 22;
     s += C(x0 + 6, yl - 5, 6, F.a) + T(x0 + 18, yl, "krank", { s: 13, f: F.leise }) + C(x0 + 82, yl - 5, 6, F.sky) + T(x0 + 94, yl, "gesund", { s: 13, f: F.leise }) + T(W < 560 ? x0 : W - 32, W < 560 ? yl + 18 : yl, "gefüllt: Test positiv · Ring: Test negativ", { s: 13, a: W < 560 ? "start" : "end", f: F.leise });
     if (tabH) {
-      const ty = yl + (kompakt ? 22 : 26), off = kompakt ? [0, 19, 38, 57] : [0, 30, 58, 86], cw = Math.min(150, (W - 64) / 4), tx = x0, row = (y, cells, fs) => cells.map((v, i) => T(tx + (i + .5) * cw + (i ? 0 : -cw * .25), y, v, { s: kompakt ? 12.5 : 14, a: "middle", f: fs[i] || F.kreide, w: i ? 600 : 500, k: i ? "z" : "" })).join("");
+      const ty = yl + (W < 560 ? 18 : 0) + (kompakt ? 22 : 26), off = kompakt ? [0, 19, 38, 57] : [0, 30, 58, 86], cw = Math.min(150, (W - 64) / 4), tx = x0, row = (y, cells, fs) => cells.map((v, i) => T(tx + (i + .5) * cw + (i ? 0 : -cw * .25), y, v, { s: kompakt ? 12.5 : 14, a: "middle", f: fs[i] || F.kreide, w: i ? 600 : 500, k: i ? "z" : "" })).join("");
       s += L(tx, ty + (kompakt ? 5 : 8), tx + 4 * cw, ty + (kompakt ? 5 : 8), F.schwach, 1) + row(ty, ["", "positiv", "negativ", "Summe"], [F.leise, F.leise, F.leise, F.leise]);
       s += row(ty + off[1], ["krank", D.TP, D.FN, D.k], [F.a, F.a, F.a]) + row(ty + off[2], ["gesund", D.FP, D.TN, D.g], [F.sky, F.sky, F.sky]) + row(ty + off[3], ["Summe", D.pos, D.neg, D.N], [F.leise]);
       s += R(tx + cw, ty + (kompakt ? 8 : 12), cw, kompakt ? 58 : 82, "rgba(246,196,83,.1)", `rx="6" stroke="${F.gold}" stroke-width="1.5"`);
