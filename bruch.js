@@ -1,8 +1,9 @@
 "use strict";
 /* Bereich Brüche und Prozente (Klasse 5–8): Tafel und Zahlenstrahl als ein System */
 {
-const { F, fmt, pct, gcd, kgv, clamp, dezimal, fr, T, FR, FRw, L, C, R, szene, schild } = MW;
+const { F, fmt, pct, gcd, kgv, clamp, dezimal, fr, T, FR, FRw, L, C, R, szene, schild, griff, stepper } = MW;
 const TOP = 72;
+const lay = {}; // Lage der Ziehpunkte aus dem letzten Zeichnen
 
 const s1 = { z: 3, n: 4, letzte: null };
 const s2 = { za: 1, na: 3, zb: 1, nb: 4, hn: false };
@@ -20,14 +21,16 @@ function strahl(x0, SW, y, max, fa, fb, farbeA = F.leise, farbeB = F.leise) {
 const punkt = (x, y, f, r = 9) => C(x, y, r * 1.9, f, 'opacity=".22"') + C(x, y, r, f, `stroke="${F.tafel}" stroke-width="3"`);
 
 /* Tafelstücke: n Stücke über die Breite w, die ersten k hervorgehoben */
-function tafel(x, y, w, h, n, k, farbe) {
+function tafel(x, y, w, h, n, k, farbe, klick, off = 0) {
   let s = "", cw = w / n, g = Math.min(3, cw * .12);
   for (let i = 0; i < n; i++) {
     const an = i < k, px = x + i * cw + g / 2, pw = cw - g;
+    if (klick) s += `<g data-klick="${klick}${off + i + 1}">`;
     if (farbe === "schoko") {
       s += R(px, y, pw, h, an ? F.schokoH : F.schoko, `rx="4" opacity="${an ? 1 : .26}"`);
       if (an) s += R(px + 3, y + 3, pw - 6, h * .32, "rgba(255,255,255,.16)", 'rx="3"') + R(px, y + h - 5, pw, 5, F.schokoD, 'rx="2"');
     } else s += R(px, y, pw, h, an ? farbe : "rgba(243,239,230,.07)", `rx="4" ${an ? "" : `stroke="${F.schwach}" stroke-width="1"`}`);
+    if (klick) s += "</g>";
   }
   return s + R(x - 1, y - 1, w + 2, h + 2, "none", `rx="6" stroke="${F.schwach}" stroke-width="1.5"`);
 }
@@ -43,17 +46,26 @@ const vBruch = {
       (n % 3 === 0 && g !== n && (n / g) % 3 === 0 ? " Die Dezimalzahl hat eine Periode: Die Ziffern unter dem Strich wiederholen sich ohne Ende." : "");
   },
   svg(W, H) {
-    const { z, n } = s1, val = z / n, max = z > n ? 2 : 1, x0 = 40, SW = W - 80, u = SW / max;
-    const th = clamp(Math.min(u * .5, H - TOP - 186), 36, 170), y0 = TOP + 16 + Math.max(0, (H - TOP - th - 186) / 2), ys = y0 + th + 64;
+    const { z, n } = s1, val = z / n, max = z > n ? 2 : 1, x0 = W < 520 ? 24 : 40, SW = W - 2 * x0, u = SW / max;
+    const th = clamp(Math.min(u * .5, H - TOP - 206), 36, 170), y0 = TOP + 36 + Math.max(0, (H - TOP - th - 206) / 2), ys = y0 + th + 64;
     let s = "";
-    for (let g = 0; g < max; g++) s += tafel(x0 + g * u, y0, u, th, n, clamp(z - g * n, 0, n), "schoko");
-    s += T(x0, y0 - 12, max > 1 ? "je 1 Tafel = 1 Ganzes" : "1 Tafel = 1 Ganzes", { s: 13, f: F.leise });
+    for (let g = 0; g < max; g++) s += tafel(x0 + g * u, y0, u, th, n, clamp(z - g * n, 0, n), "schoko", "z:", g * n);
+    s += stepper(x0, y0 - 22, `Zähler ${z}`, "z-", "z+", "start", F.a, [z <= 0, z >= 2 * n]) + stepper(x0 + SW, y0 - 22, `Nenner ${n}`, "n-", "n+", "end", F.b, [n <= 1, n >= 12]);
     const xp = x0 + val * u, st = strahl(x0, SW, ys, max, n, 0, F.leise);
-    s += L(xp, y0 + th + 4, xp, ys - 12, F.gold, 2, 'stroke-dasharray="5 6"') + st.s + punkt(xp, ys, F.gold);
+    lay.bruch = { x0, u };
+    s += L(xp, y0 + th + 4, xp, ys - 12, F.gold, 2, 'stroke-dasharray="5 6"') + st.s + griff(xp, ys, "p", F.gold);
     const fw = FRw(z, n, 26), lab = `= ${dezimal(z, n)}`, bw = fw + 16 + lab.length * 11, xl = clamp(xp - fw / 2, 8, W - bw - 8);
     s += FR(xl + fw / 2, ys + 72, z, n, 26, F.gold) + T(xl + fw + 10, ys + 80, lab, { s: 22, f: F.gold, k: "m h", w: 600 });
     return s;
   },
+  tipp: "Stücke antippen · Punkt ziehen",
+  klick(k) {
+    const [a, b] = k.split(":"); s1.letzte = null;
+    if (a === "z" && b) { const v = +b; s1.z = v === s1.z ? v - 1 : v; }
+    else if (k === "z-") s1.z = Math.max(0, s1.z - 1); else if (k === "z+") s1.z = Math.min(2 * s1.n, s1.z + 1);
+    else if (k === "n-") { s1.n = Math.max(1, s1.n - 1); s1.z = Math.min(s1.z, 2 * s1.n); } else if (k === "n+") s1.n = Math.min(12, s1.n + 1);
+  },
+  griff(name, x) { if (x === undefined) return; const L0 = lay.bruch; s1.letzte = null; s1.z = clamp(Math.round((x - L0.x0) / L0.u * s1.n), 0, 2 * s1.n); },
   werte() {
     const { z, n } = s1, g = gcd(z, n) || 1, ganz = Math.floor(z / n), rest = z % n;
     return [["g", "Dezimalzahl", dezimal(z, n)], ["g", "Prozent", pct(z / n, 1)],
@@ -101,16 +113,26 @@ const vVergl = {
   },
   svg(W, H) {
     const { za, na, zb, nb, hn } = s2, a = za / na, b = zb / nb, Hn = kgv(na, nb), x0 = 84, SW = W - x0 - 32;
-    const th = clamp((H - TOP - 140) / 2.8, 34, 76), yA = TOP + Math.max(0, (H - TOP - 2 * th - 140) / 2), yB = yA + th + 36, ys = yB + th + 56;
-    let s = tafel(x0, yA, SW, th, na, za, F.a) + tafel(x0, yB, SW, th, nb, zb, F.b);
+    const th = clamp((H - TOP - 170) / 2.8, 30, 76), yA = TOP + 30 + Math.max(0, (H - TOP - 30 - 2 * th - 150) / 2), yB = yA + th + 44, ys = yB + th + 56;
+    let s = tafel(x0, yA, SW, th, na, za, F.a, "za:") + tafel(x0, yB, SW, th, nb, zb, F.b, "zb:");
+    s += stepper(x0 + SW, yA - 20, `${na} Stücke`, "na-", "na+", "end", F.a, [na <= 1, na >= 12]) + stepper(x0 + SW, yB - 18, `${nb} Stücke`, "nb-", "nb+", "end", F.b, [nb <= 1, nb >= 12]);
+    lay.vergl = { x0, SW };
     if (hn) [yA, yB].forEach(y => { for (let i = 1; i < Hn; i++) s += L(x0 + SW * i / Hn, y + 4, x0 + SW * i / Hn, y + th - 4, "rgba(27,37,40,.55)", 1.5, 'stroke-dasharray="3 3"'); });
     s += T(18, yA + th / 2 + 9, "A", { s: 26, f: F.a, w: 700 }) + FR(56, yA + th / 2, za, na, 20, F.a);
     s += T(18, yB + th / 2 + 9, "B", { s: 26, f: F.b, w: 700 }) + FR(56, yB + th / 2, zb, nb, 20, F.b);
-    if (hn) { s += T(x0 + SW, yA - 8, `= ${za * Hn / na} von ${Hn} Stücken`, { s: 13, a: "end", f: F.a, w: 600 }); s += T(x0 + SW, yB - 8, `= ${zb * Hn / nb} von ${Hn} Stücken`, { s: 13, a: "end", f: F.b, w: 600 }); }
+    if (hn) { s += T(x0, yA - 12, `= ${za * Hn / na} von ${Hn}`, { s: 13, f: F.a, w: 600 }); s += T(x0, yB - 12, `= ${zb * Hn / nb} von ${Hn}`, { s: 13, f: F.b, w: 600 }); }
     const st = strahl(x0, SW, ys, 1, hn ? Hn : na, hn ? Hn : nb, F.a, F.b), xa = x0 + a * SW, xb = x0 + b * SW;
     s += L(xa, yA + th + 2, xa, ys - 10, F.a, 2, 'stroke-dasharray="5 6"') + L(xb, yB + th + 2, xb, ys - 10, F.b, 2, 'stroke-dasharray="5 6"');
-    return s + st.s + punkt(xa, ys, F.a, 8) + punkt(xb, ys, F.b, 8) + T(xa, ys - 22, "A", { s: 15, a: "middle", f: F.a, w: 700, k: "h" }) + T(xb, ys + 62, "B", { s: 15, a: "middle", f: F.b, w: 700, k: "h" });
+    return s + st.s + griff(xb, ys, "b", F.b, 8) + griff(xa, ys, "a", F.a, 8) + T(xa, ys - 24, "A", { s: 15, a: "middle", f: F.a, w: 700, k: "h" }) + T(xb, ys + 62, "B", { s: 15, a: "middle", f: F.b, w: 700, k: "h" });
   },
+  tipp: "Stücke antippen · Punkte ziehen",
+  klick(k) {
+    const [a, b] = k.split(":");
+    if (a === "za" && b) s2.za = +b === s2.za ? +b - 1 : +b; else if (a === "zb" && b) s2.zb = +b === s2.zb ? +b - 1 : +b;
+    else if (k === "na-") { s2.na = Math.max(1, s2.na - 1); s2.za = Math.min(s2.za, s2.na); } else if (k === "na+") s2.na = Math.min(12, s2.na + 1);
+    else if (k === "nb-") { s2.nb = Math.max(1, s2.nb - 1); s2.zb = Math.min(s2.zb, s2.nb); } else if (k === "nb+") s2.nb = Math.min(12, s2.nb + 1);
+  },
+  griff(name, x) { if (x === undefined) return; const v = clamp((x - lay.vergl.x0) / lay.vergl.SW, 0, 1); if (name === "a") s2.za = Math.round(v * s2.na); else s2.zb = Math.round(v * s2.nb); },
   werte() {
     const { za, na, zb, nb } = s2, H = kgv(na, nb);
     return [["a", "A als Dezimalzahl", dezimal(za, na)], ["b", "B als Dezimalzahl", dezimal(zb, nb)], ["", "Hauptnenner", H], ["", "gleichnamig", `${fr(za * H / na, H)} und ${fr(zb * H / nb, H)}`]];
@@ -156,8 +178,9 @@ const vRechn = {
     let s = "";
     if (op === "plus") {
       const sum = a + b, max = sum > 1 + 1e-9 ? 2 : 1, x0 = 84, SW = W - x0 - 32, u = SW / max;
-      const th = clamp((H - TOP - 130) / 3.9, 26, 60), y1 = TOP + Math.max(0, (H - TOP - 3 * th - 64 - 130) / 2), y2 = y1 + th + 32, y3 = y2 + th + 32, ys = y3 + th + 56;
-      s += tafel(x0, y1, u, th, na, za, F.a) + tafel(x0, y2, u, th, nb, zb, F.b);
+      const th = clamp((H - TOP - 190) / 3.9, 24, 60), y1 = TOP + 30 + Math.max(0, (H - TOP - 30 - 3 * th - 80 - 130) / 2), y2 = y1 + th + 40, y3 = y2 + th + 40, ys = y3 + th + 56;
+      s += tafel(x0, y1, u, th, na, za, F.a, "ra:") + tafel(x0, y2, u, th, nb, zb, F.b, "rb:");
+      s += stepper(x0 + SW, y1 - 18, `${na} Stücke`, "rna-", "rna+", "end", F.a, [na <= 1, na >= 8]) + stepper(x0 + SW, y2 - 18, `${nb} Stücke`, "rnb-", "rnb+", "end", F.b, [nb <= 1, nb >= 8]);
       // Summenzeile: Hauptnenner-Stücke, erst A dann B
       const zA = za * Hn / na, zB = zb * Hn / nb, cw = u / Hn;
       for (let i = 0; i < max * Hn; i++) { const f = i < zA ? F.a : i < zA + zB ? F.b : null; s += R(x0 + i * cw + 1, y3, cw - 2, th, f || "rgba(243,239,230,.07)", `rx="3" ${f ? "" : `stroke="${F.schwach}"`}`); }
@@ -171,12 +194,21 @@ const vRechn = {
     }
     const S = clamp(Math.min(H - TOP - 64, W - 140), 120, 440), x0 = (W - S) / 2 + 12, y0 = TOP + 20 + Math.max(0, (H - TOP - 64 - S) / 2);
     s += R(x0, y0, S, S, "rgba(243,239,230,.06)") + R(x0, y0, S * a, S, F.a, 'opacity=".38"') + R(x0, y0, S, S * b, F.b, 'opacity=".38"') + R(x0, y0, S * a, S * b, F.gold);
-    for (let i = 0; i <= na; i++) s += L(x0 + S * i / na, y0, x0 + S * i / na, y0 + S, F.kreide, i % na ? 1.2 : 2.5);
-    for (let j = 0; j <= nb; j++) s += L(x0, y0 + S * j / nb, x0 + S, y0 + S * j / nb, F.kreide, j % nb ? 1.2 : 2.5);
+    for (let i = 0; i < na; i++) for (let j = 0; j < nb; j++) s += `<g data-klick="feld:${i + 1},${j + 1}">${R(x0 + S * i / na, y0 + S * j / nb, S / na, S / nb, "rgba(0,0,0,0)")}</g>`;
+    for (let i = 0; i <= na; i++) s += L(x0 + S * i / na, y0, x0 + S * i / na, y0 + S, F.kreide, i % na ? 1.2 : 2.5, 'pointer-events="none"');
+    for (let j = 0; j <= nb; j++) s += L(x0, y0 + S * j / nb, x0 + S, y0 + S * j / nb, F.kreide, j % nb ? 1.2 : 2.5, 'pointer-events="none"');
     s += L(x0, y0 - 12, x0 + S * a, y0 - 12, F.a, 3) + FR(x0 + S * a / 2, y0 - 34, za, na, 18, F.a);
     s += L(x0 - 12, y0, x0 - 12, y0 + S * b, F.b, 3) + FR(x0 - 40, y0 + S * b / 2, zb, nb, 18, F.b);
     s += T(x0 + S / 2, y0 + S + 28, `${za * zb} von ${na * nb} Feldern sind gelb`, { s: 14, a: "middle", f: F.gold, w: 600 });
     return s + T(x0 + S + 8, y0 + 14, "1 Ganzes", { s: 12, f: F.leise });
+  },
+  get tipp() { return s3.op === "plus" ? "Stücke antippen · − / +" : "Ein Feld antippen"; },
+  klick(k) {
+    const [a, b] = k.split(":");
+    if (a === "ra" && b) s3.za = +b === s3.za ? +b - 1 : +b; else if (a === "rb" && b) s3.zb = +b === s3.zb ? +b - 1 : +b;
+    else if (a === "feld") { const [i, j] = b.split(",").map(Number); s3.za = i; s3.zb = j; }
+    else if (k === "rna-") { s3.na = Math.max(1, s3.na - 1); s3.za = Math.min(s3.za, s3.na); } else if (k === "rna+") s3.na = Math.min(8, s3.na + 1);
+    else if (k === "rnb-") { s3.nb = Math.max(1, s3.nb - 1); s3.zb = Math.min(s3.zb, s3.nb); } else if (k === "rnb+") s3.nb = Math.min(8, s3.nb + 1);
   },
   werte() {
     const { op, za, na, zb, nb, falsch } = s3, H = kgv(na, nb);
@@ -225,27 +257,35 @@ const vProz = {
       const x0 = 40, SW = W - 80, bh = clamp((H - TOP) * .2, 44, 80), y0 = TOP + Math.max(48, (H - TOP - bh) / 2 - 10), step = SW > 520 ? 10 : 25;
       s += R(x0, y0, SW, bh, "rgba(243,239,230,.07)", `rx="6" stroke="${F.schwach}" stroke-width="1.5"`) + R(x0, y0, SW * p / 100, bh, F.a, 'rx="6"');
       for (let k = 0; k <= 100; k += step) { const x = x0 + SW * k / 100; s += L(x, y0 - 8, x, y0 + bh + 8, F.schwach, 1.5) + T(x, y0 - 16, fmt(G * k / 100, 0) + " €", { s: 13, a: "middle", f: F.leise, k: "z" }) + T(x, y0 + bh + 26, k + " %", { s: 13, a: "middle", f: F.leise, k: "z" }); }
-      const xp = x0 + SW * p / 100;
-      s += L(xp, y0 - 54, xp, y0 + bh + 54, F.gold, 2.5) + T(xp, y0 - 60, `W = ${euro(G * p / 100)}`, { s: 18, a: xp > W - 120 ? "end" : xp < 120 ? "start" : "middle", f: F.gold, w: 700, k: "h" }) + T(xp, y0 + bh + 72, `p = ${p} %`, { s: 18, a: xp > W - 100 ? "end" : xp < 100 ? "start" : "middle", f: F.gold, w: 700, k: "h" });
+      const xp = x0 + SW * p / 100; lay.proz = { x0, SW };
+      s += L(xp, y0 - 54, xp, y0 + bh + 54, F.gold, 2.5) + griff(xp, y0 + bh / 2, "p", F.gold) + T(xp, y0 - 60, `W = ${euro(G * p / 100)}`, { s: 18, a: xp > W - 120 ? "end" : xp < 120 ? "start" : "middle", f: F.gold, w: 700, k: "h" }) + T(xp, y0 + bh + 72, `p = ${p} %`, { s: 18, a: xp > W - 100 ? "end" : xp < 100 ? "start" : "middle", f: F.gold, w: 700, k: "h" });
       s += T(x0 + SW, y0 - 60, `G = ${euro(G)}`, { s: 15, a: "end", f: F.kreide, w: 600 });
       return s;
     }
     if (modus === "aufab") {
-      const g1 = G * (1 + p / 100), g2 = g1 * (1 - p / 100), M = g1 * 1.08, x0 = 32, SW = W - 64, X = val => x0 + SW * val / M, bh = clamp((H - TOP - 60) / 6, 26, 56), gap = bh * 1.25, y1 = TOP + Math.max(28, (H - TOP - 3 * bh - 2 * gap) / 2);
+      const g1 = G * (1 + p / 100), g2 = g1 * (1 - p / 100), M = G * 1.98, x0 = 32, SW = W - 64, X = val => x0 + SW * val / M, bh = clamp((H - TOP - 60) / 6, 26, 56), gap = bh * 1.25, y1 = TOP + Math.max(28, (H - TOP - 3 * bh - 2 * gap) / 2);
       const zeile = (y, lab, f) => T(x0, y - 10, lab, { s: 14, f, w: 600 });
       s += zeile(y1, `Start: ${euro(G)}`, F.kreide) + R(x0, y1, X(G) - x0, bh, F.gold, 'rx="5"');
       const y2 = y1 + bh + gap; s += zeile(y2, `+${p} % von ${euro(G)} = +${euro(G * p / 100)}`, F.mint) + R(x0, y2, X(G) - x0, bh, F.gold, 'rx="5" opacity=".55"') + R(X(G), y2, X(g1) - X(G), bh, F.mint, 'rx="5"');
       const y3 = y2 + bh + gap; s += zeile(y3, `−${p} % von ${euro(g1)} = −${euro(g1 - g2)}`, F.a) + R(x0, y3, X(g2) - x0, bh, F.gold, 'rx="5" opacity=".55"') + R(X(g2), y3, X(g1) - X(g2), bh, "none", `rx="5" stroke="${F.a}" stroke-width="2.5" stroke-dasharray="6 4"`);
+      lay.aufab = { x0, SW, M }; s += griff(X(g1), y2 + bh / 2, "q", F.mint, 9);
       s += L(X(G), y1 - 4, X(G), y3 + bh + 14, F.kreide, 2, 'stroke-dasharray="4 5"') + T(X(G), y3 + bh + 32, euro(G), { s: 13, a: "middle", f: F.kreide, k: "z" }) + T(X(g2) - 6, y3 + bh / 2 + 6, euro(g2), { s: 15, a: "end", f: "#1b2528", w: 700 });
       return s;
     }
     const c = clamp(Math.min((W - 120) / 20, (H - TOP - 110) / 10), 8, 28), gw = c * 10, gx1 = W / 2 - gw - 40, gx2 = W / 2 + 40, gy = TOP + 36 + Math.max(0, (H - TOP - 110 - gw) / 2);
-    const feld = (x, k, extra) => { let t = ""; for (let i = 0; i < 100; i++) { const cx = x + (i % 10 + .5) * c, cy = gy + (Math.floor(i / 10) + .5) * c, r = c * .36; t += i < k ? C(cx, cy, r, F.a) : i < k + extra ? C(cx, cy, r, F.gold) : C(cx, cy, r, "none", `stroke="${F.schwach}" stroke-width="1.2"`); } return t; };
-    s += T(gx1 + gw / 2, gy - 14, `vorher: ${v} von 100`, { s: 15, a: "middle", f: F.a, w: 700 }) + feld(gx1, v, 0);
-    s += T(gx2 + gw / 2, gy - 14, `nachher: ${q} von 100`, { s: 15, a: "middle", f: q >= v ? F.gold : F.a, w: 700 }) + feld(gx2, Math.min(v, q), Math.max(0, q - v));
+    const feld = (x, k, extra, key) => { let t = ""; for (let i = 0; i < 100; i++) { const cx = x + (i % 10 + .5) * c, cy = gy + (Math.floor(i / 10) + .5) * c, r = c * .36; t += `<g data-klick="${key}:${i + 1}">` + R(cx - c / 2, cy - c / 2, c, c, "rgba(0,0,0,0)") + (i < k ? C(cx, cy, r, F.a) : i < k + extra ? C(cx, cy, r, F.gold) : C(cx, cy, r, "none", `stroke="${F.schwach}" stroke-width="1.2"`)) + "</g>"; } return t; };
+    s += T(gx1 + gw / 2, gy - 14, `vorher: ${v} von 100`, { s: 15, a: "middle", f: F.a, w: 700 }) + feld(gx1, v, 0, "v");
+    s += T(gx2 + gw / 2, gy - 14, `nachher: ${q} von 100`, { s: 15, a: "middle", f: q >= v ? F.gold : F.a, w: 700 }) + feld(gx2, Math.min(v, q), Math.max(0, q - v), "q");
     s += T(W / 2, gy + gw / 2 + 6, "→", { s: 28, a: "middle", f: F.kreide });
     s += T(W / 2, gy + gw + 34, `${q >= v ? "+" : "−"}${Math.abs(q - v)} Punkte von 100, aber ${q >= v ? "+" : "−"}${Math.abs(q - v)} von den alten ${v}: ${v ? (q >= v ? "+" : "−") + fmt(Math.abs(q - v) / v * 100, 1) + " %" : "–"}`, { s: 14, a: "middle", f: F.kreide, w: 600 });
     return s;
+  },
+  get tipp() { return s4.modus === "pp" ? "Punkte antippen" : "Punkt ziehen"; },
+  klick(k) { const [a, b] = k.split(":"); if (a === "v") s4.v = +b; else if (a === "q") s4.q = +b === s4.q ? +b - 1 : +b; },
+  griff(name, x) {
+    if (x === undefined) return;
+    if (name === "p") s4.p = clamp(Math.round((x - lay.proz.x0) / lay.proz.SW * 20) * 5, 5, 90);
+    else { const L0 = lay.aufab, val = (x - L0.x0) / L0.SW * L0.M; s4.p = clamp(Math.round((val / s4.G - 1) * 20) * 5, 5, 90); }
   },
   werte() {
     const { modus, G, p, v, q } = s4;

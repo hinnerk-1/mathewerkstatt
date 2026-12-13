@@ -66,3 +66,14 @@ MW.rand = seed => () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.
 
 /* Register: MW.bereich("bruch", { name, kl, lead, ansichten: [...] }) */
 MW.bereich = (id, def) => { MW.bereiche[id] = def; };
+
+/* Anfassen im Modell
+   MW.griff: Ziehpunkt (data-griff), große unsichtbare Trefferfläche
+   MW.stepper: „− Wert +“ zum Antippen (data-klick), ausr = "end" (rechtsbündig) oder "start" */
+MW.griff = (x, y, name, f = MW.F.gold, r = 10) =>
+  `<g data-griff="${name}">${MW.C(x, y, 26, "rgba(0,0,0,0)")}${MW.C(x, y, r * 1.9, f, 'opacity=".22"')}${MW.C(x, y, r, f, `stroke="${MW.F.tafel}" stroke-width="3"`)}${MW.C(x, y, r * .35, MW.F.tafel, 'opacity=".55"')}</g>`;
+MW.stepper = (x, y, text, km, kp, ausr = "end", f = MW.F.kreide, aus = []) => {
+  const w = text.length * 7.2 + 10, r = 14, ges = w + 4 * r + 6, x0 = ausr === "end" ? x - ges : x;
+  const knopf = (cx, t, k, off) => `<g data-klick="${k}"${off ? ' opacity=".3"' : ""}>${MW.C(cx, y, 22, "rgba(0,0,0,0)")}${MW.C(cx, y, r, "rgba(243,239,230,.12)", `stroke="${f}" stroke-opacity=".5" stroke-width="1.5"`)}${MW.T(cx, y + 6, t, { s: 19, a: "middle", f, w: 700 })}</g>`;
+  return knopf(x0 + r, "−", km, aus[0]) + MW.T(x0 + 2 * r + 3 + w / 2, y + 5, text, { s: 13.5, a: "middle", f, w: 600, k: "h" }) + knopf(x0 + ges - r, "+", kp, aus[1]);
+};

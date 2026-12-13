@@ -78,9 +78,18 @@ h1 { margin: 0; font: 700 clamp(28px, 3.2vw, 40px)/1.05 "Bricolage Grotesque", s
 }
 .held.blitz { box-shadow: 0 0 0 4px var(--akz), 0 24px 48px -24px rgba(20, 30, 32, .6); }
 #sys { display: block; flex: 1 1 auto; min-height: 0; width: 100%; user-select: none; -webkit-user-select: none; }
-#sys.ziehen { touch-action: none; cursor: default; }
+#sys [data-griff] { cursor: grab; }
+#sys [data-klick] { cursor: pointer; }
+#sys [data-klick]:hover > rect:first-child, #sys [data-klick]:hover > circle:nth-child(2) { filter: brightness(1.18); }
+.tipp {
+  flex: 0 1 auto; min-width: 0; margin: 0;
+  display: flex; align-items: center; gap: 6px; min-height: 40px;
+  font-size: 13px; line-height: 1.25; text-align: right; color: rgba(243, 239, 230, .7);
+}
+.tipp::before { content: ""; flex: none; width: 8px; height: 8px; border-radius: 50%; background: #f6c453; box-shadow: 0 0 0 4px rgba(246, 196, 83, .25); }
+.kopfzeile { position: absolute; top: 16px; left: 16px; right: 16px; z-index: 1; pointer-events: none; display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
 .etikett {
-  position: absolute; top: 16px; left: 16px; z-index: 1; pointer-events: none;
+  flex: 0 0 auto; white-space: nowrap;
   display: flex; align-items: center; gap: 8px; min-height: 40px; padding: 4px 12px;
   border-radius: 10px; background: rgba(243, 239, 230, .1); border: 1px solid rgba(243, 239, 230, .18);
   font-weight: 600; font-size: 15px;
@@ -182,7 +191,7 @@ input[type="range"]::-moz-range-thumb { width: 18px; height: 18px; border-radius
   .kopf { margin-bottom: 12px; }
   .lead { display: none; }
   h1 { font-size: 28px; }
-  .buehne { grid-template-columns: minmax(0, 1fr); grid-template-areas: "wahl" "held" "szene" "steuer"; gap: 12px; }
+  .buehne { grid-template-columns: minmax(0, 1fr); grid-template-areas: "wahl" "held" "steuer" "szene"; gap: 12px; }
   .werte { grid-template-columns: 1fr 1fr; gap: 6px; padding: 0 12px 8px; }
   .werte div { min-height: 0; padding: 4px 8px; }
   .werte dt { font-size: 11px; }
@@ -192,8 +201,10 @@ input[type="range"]::-moz-range-thumb { width: 18px; height: 18px; border-radius
   .seg button { font-size: 14px; padding: 4px 2px; }
   #ansichten button { min-height: 44px; }
   .seg button small { display: none; }
-  .held { height: 560px; border-radius: 16px; }
-  .etikett { top: 12px; left: 12px; font-size: 14px; min-height: 36px; }
+  .held { height: 540px; border-radius: 16px; }
+  .tipp { font-size: 12px; min-height: 36px; }
+  .kopfzeile { top: 12px; left: 12px; right: 12px; gap: 8px; }
+  .etikett { font-size: 14px; min-height: 36px; }
   .erklaer { padding: 12px 16px; font-size: 14px; min-height: 0; }
   .reihe { grid-template-columns: 88px minmax(0, 1fr) 56px; gap: 8px; }
   .knoepfe button { font-size: 13px; padding: 4px; }
@@ -203,3 +214,5 @@ input[type="range"]::-moz-range-thumb { width: 18px; height: 18px; border-radius
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition: none !important; animation: none !important; }
 }
+
+[hidden] { display: none !important; }

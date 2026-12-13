@@ -65,7 +65,7 @@ const vZufall = {
       if (n) s += T(x + ww / 2, Math.min(Y(hs[i]), Y(p[i])) - 8, pct(hs[i], hs[i] < .1 ? 1 : 0), { s: 13, a: "middle", f: F.kreide, k: "z h" });
       s += T(x + ww / 2, b1 + 18, G.lab[i], { s: 13, a: "middle", f: F.leise, w: 600 });
     }
-    s += T(16, b0 + 4, "Anteil", { s: 12, f: F.leise });
+    s += T(16, b0 + 4, "Anteil", { s: 12, f: F.leise }) + `<g data-klick="wurf">${R(x0 - 8, b0 - 10, W - x0 - 24, b1 - b0 + 34, "rgba(0,0,0,0)")}</g>`;
     // Verlauf des Anteils
     const v0 = b1 + 40, v1 = H - 40; if (v1 - v0 < 50) return s;
     const pt = p[G.ziel], lo = Math.max(0, pt - .3), hi = Math.min(1, pt + .3), mx = Math.max(1, Math.log10(Math.max(n, 10)));
@@ -77,6 +77,8 @@ const vZufall = {
     s += T(16, v0 + 4, `Anteil „${G.kurz}“`, { s: 12, f: F.leise }) + T(W - 32, v0 + 4, `${pct(pt, 0)}`, { s: 12, a: "end", f: F.kreide, k: "z" }) + T(x0, v1 + 18, "", {});
     return s + T(W - 32, v1 - 8, "Versuche (logarithmisch)", { s: 11, a: "end", f: F.leise });
   },
+  tipp: "Balken antippen: ein Wurf",
+  klick(k) { if (k === "wurf") wuerfeln(1); },
   werte() {
     const G = GER[z1.ger], n = z1.res.length, k = z1.cnt[G.ziel], pt = G.p()[G.ziel];
     return [["g", `Anteil „${G.kurz}“`, n ? pct(k / n) : "–"], ["", "Wahrscheinlichkeit", pct(pt)],
@@ -133,7 +135,7 @@ const vBaum = {
     s += C(x1, y1[0], 13, F.a) + C(x1, y1[1], 13, F.sky);
     Lz.forEach((l, i) => {
       const an = sel.has(l.k), y = ys[i];
-      s += `<g data-pfad="${l.k}">` + R(x2 - 24, y - 24, W - x2 + 12, 48, an ? "rgba(246,196,83,.14)" : "rgba(0,0,0,0)", 'rx="10"');
+      s += `<g data-klick="${l.k}">` + R(x2 - 24, y - 24, W - x2 + 12, 48, an ? "rgba(246,196,83,.14)" : "rgba(0,0,0,0)", 'rx="10"');
       s += C(x2, y, 12, l.k[1] === "R" ? F.a : F.sky) + C(x2 + 30, y, 8, l.k[0] === "R" ? F.a : F.sky) + C(x2 + 50, y, 8, l.k[1] === "R" ? F.a : F.sky);
       s += T(W - 24, y + 7, pct(l.p), { s: eng ? 16 : 19, a: "end", f: an ? F.gold : F.kreide, w: 700, k: "z" });
       if (!eng) s += T(x2 + 72, y + 6, `${l.n1}/${l.t1} · ${l.n2}/${l.t2}`, { s: 15, f: F.leise, k: "m" });
@@ -141,6 +143,7 @@ const vBaum = {
     });
     return s;
   },
+  tipp: "Pfad antippen",
   klick(k) { z2.sel = z2.sel === k ? null : k; },
   werte() { const Lz = baumDaten(); return Lz.map(l => [l.k === "RR" ? "a" : l.k === "BB" ? "s" : "b", `P(${l.k})`, pct(l.p)]); },
   szene() {
@@ -217,11 +220,14 @@ const vBino = {
     const st = [.01, .02, .05, .1, .2].find(v => ymax / v <= 6) || .25;
     for (let v = 0; v <= ymax; v += st) s += L(x0 - 6, Y(v), x1, Y(v), F.linie, 1) + T(x0 - 10, Y(v) + 4, fmt(v * 100, 0) + " %", { s: 12, a: "end", f: F.leise, k: "z" });
     for (let i = 0; i <= n; i++) s += R(x0 + i * bw + bw * .1, Y(a[i]), Math.max(1, bw * .8), y1 - Y(a[i]), wahl(i) ? F.a : F.mint, `rx="${Math.min(3, bw * .2)}" opacity="${wahl(i) ? 1 : .75}"`);
+    for (let i = 0; i <= n; i++) s += `<g data-klick="k:${i}">${R(x0 + i * bw, y0 - 8, bw, y1 - y0 + 30, "rgba(0,0,0,0)")}</g>`;
     const step = Math.max(1, Math.ceil((n + 1) / (W < 500 ? 8 : 16)));
     for (let i = 0; i <= n; i += step) s += T(X(i), y1 + 20, i, { s: 12, a: "middle", f: F.leise, k: "z" });
     s += L(X(E), y0 - 14, X(E), y1, F.gold, 2.5, 'stroke-dasharray="6 5"') + T(clamp(X(E), 120, W - 120), y0 - 20, `Erwartungswert ${fmt(E, 1)}`, { s: 14, a: "middle", f: F.gold, w: 700, k: "h" });
     return s + T(x1, y1 + 36, "Anzahl Treffer", { s: 12, a: "end", f: F.leise });
   },
+  tipp: "Balken antippen: k",
+  klick(k) { z4.k = +k.split(":")[1]; },
   werte() { const { n, p } = z4, a = binom(n, p), m = a.indexOf(Math.max(...a)); return [["a", `P(${symb()})`, pct(pSel(), 2)], ["g", "Erwartungswert n · p", fmt(n * p, 2)], ["m", `häufigster Wert ${m}`, pct(a[m], 1)], ["", "Streuung σ", fmt(Math.sqrt(n * p * (1 - p)), 2)]]; },
   szene() {
     const { n, p } = z4, m = Math.min(n, 12), rnd = MW.rand(n * 1000 + Math.round(p * 100)), ink = "#1f2a2c", w = 276 / m;

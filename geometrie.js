@@ -1,7 +1,10 @@
 "use strict";
 /* Bereich Geometrie (Klasse 5–10) */
 {
-const { F, fmt, clamp, T, L, C, R, P, szene, schild } = MW;
+const { F, fmt, clamp, T, L, C, R, P, szene, schild, griff } = MW;
+let lay = {}, fest = null; // Lage aus dem letzten Zeichnen; beim Ziehen eingefroren
+const lage = () => fest || lay;
+const zieh2 = { start() { fest = { ...lay }; }, ende() { fest = null; } };
 const TOP = 72, RAD = Math.PI / 180, WX = 12, WY = 8;
 
 const tri = { P: [[2, 1.5], [9, 1.5], [4, 6.5]], hoehen: false, quadrate: false };
@@ -86,7 +89,7 @@ const vDreieck = {
     });
     // Halbkreis: die drei Winkel aneinander
     const ax = breit ? W * .64 + 8 : 24, aw = breit ? W - ax - 24 : W - 48, ay = breit ? TOP : fy + fh + 16, ah = breit ? H - TOP - 20 : H - ay - 8;
-    const rr = clamp(Math.min(aw / 2 - 12, ah - 64), 40, 150), cx = ax + aw / 2, cy = ay + Math.max(rr + 28, ah / 2 + rr / 2 - 8);
+    const rr = clamp(Math.min(aw / 2 - 12, ah - 64), 30, 150), cx = ax + aw / 2, cy = Math.min(H - 40, ay + Math.max(rr + 28, ah / 2 + rr / 2 - 8));
     let a0 = Math.PI;
     s += T(cx, cy - rr - 18, "die drei Ecken aneinander", { s: 13, a: "middle", f: F.leise });
     wink.forEach((v, i) => {
@@ -98,6 +101,7 @@ const vDreieck = {
     s += L(cx - rr - 14, cy, cx + rr + 14, cy, F.kreide, 3) + T(cx, cy + 30, `${fmt(D.al, 1)}° + ${fmt(D.be, 1)}° + ${fmt(D.ga, 1)}° = 180°`, { s: rr < 70 ? 13 : 15, a: "middle", f: F.kreide, w: 600, k: "z" });
     return s;
   },
+  tipp: "Ecken ziehen",
   ziehen: {
     down(px, py, el) { const e = el && el.closest("[data-ecke]"); let best = e ? +e.dataset.ecke : -1; if (best < 0 && geo) { let bd = 30; tri.P.forEach((Pp, i) => { const d = Math.hypot(px - (geo.ox + Pp[0] * geo.u), py - (geo.oy - Pp[1] * geo.u)); if (d < bd) { bd = d; best = i; } }); } if (best >= 0) { zieh = wahlEcke = best; return true; } return false; },
     move(px, py) { if (zieh < 0) return false; setze(zieh, Math.round((px - geo.ox) / geo.u * 2) / 2, Math.round((geo.oy - py) / geo.u * 2) / 2); return true; },
@@ -135,7 +139,7 @@ function viDaten() {
 function viPunkte() { const r = vi.phi * RAD, th = vi.rot * RAD, pts = [[0, 0], [vi.a, 0], [vi.a + vi.b * Math.cos(r), vi.b * Math.sin(r)], [vi.b * Math.cos(r), vi.b * Math.sin(r)]], m = pts.reduce((s, p) => [s[0] + p[0] / 4, s[1] + p[1] / 4], [0, 0]); return pts.map(p => { const x = p[0] - m[0], y = p[1] - m[1]; return [x * Math.cos(th) - y * Math.sin(th), x * Math.sin(th) + y * Math.cos(th)]; }); }
 const vViereck = {
   id: "viereck", name: "Vierecke", kl: "Kl. 5–9",
-  etikett() { const D = viDaten(); return `<span class="zahl">${D.spezial}</span> · ${D.namen.length} Namen passen`; },
+  etikett() { const D = viDaten(); return `<span class="zahl">${D.spezial}</span> · ${D.namen.length} Namen`; },
   erklaer() {
     const D = viDaten();
     if (D.quad) return `<b>Ein Quadrat ist auch ein Rechteck,</b> eine Raute, ein Parallelogramm, ein Drachen und ein Trapez: Es erfüllt alle Bedingungen. ${vi.rot ? `Auch um ${vi.rot}° gedreht bleibt es ein Quadrat – Seiten und Winkel ändern sich nicht.` : "Drehe es: Der Name bleibt."}`;
@@ -146,7 +150,11 @@ const vViereck = {
   svg(W, H) {
     const D = viDaten(), breit = W >= 640, set = new Set(D.namen);
     const fx = 24, fy = TOP + 8, fw = breit ? W * .5 - 32 : W - 48, fh = breit ? H - fy - 24 : (H - fy) * .34 - 8;
-    const Pk = viPunkte(), Rm = Math.max(...Pk.map(p => Math.hypot(p[0], p[1]))) || 1, u = Math.min(fw, fh) / 2 / Rm * .86, cx = fx + fw / 2, cy = fy + fh / 2, X = p => cx + p[0] * u, Y = p => cy - p[1] * u;
+    const r0 = vi.phi * RAD, th = vi.rot * RAD, roh = [[0, 0], [vi.a, 0], [vi.a + vi.b * Math.cos(r0), vi.b * Math.sin(r0)], [vi.b * Math.cos(r0), vi.b * Math.sin(r0)]];
+    const m = fest ? fest.m : roh.reduce((q, p) => [q[0] + p[0] / 4, q[1] + p[1] / 4], [0, 0]);
+    const Pk = roh.map(p => { const x = p[0] - m[0], y = p[1] - m[1]; return [x * Math.cos(th) - y * Math.sin(th), x * Math.sin(th) + y * Math.cos(th)]; });
+    const Rm = Math.max(...Pk.map(p => Math.hypot(p[0], p[1]))) || 1, u = fest ? fest.u : Math.min(fw, fh) / 2 / Rm * .86, cx = fx + fw / 2, cy = fy + fh / 2, X = p => cx + p[0] * u, Y = p => cy - p[1] * u;
+    lay = { m, u, cx, cy, th };
     let s = "";
     for (let i = -14; i <= 14; i++) { s += L(cx + i * u, fy, cx + i * u, fy + fh, F.linie, 1, `opacity="${Math.abs(i * u) < fw / 2 ? 1 : 0}"`); }
     for (let j = -10; j <= 10; j++) { if (Math.abs(j * u) < fh / 2) s += L(fx, cy + j * u, fx + fw, cy + j * u, F.linie, 1); }
@@ -158,6 +166,7 @@ const vViereck = {
       if (D.rechts) { const q = 14; s += `<path d="M${X(p) + d1[0] / l1 * q} ${Y(p) + d1[1] / l1 * q} l${d2[0] / l2 * q} ${d2[1] / l2 * q} l${-d1[0] / l1 * q} ${-d1[1] / l1 * q}" fill="none" stroke="${F.mint}" stroke-width="2"/>`; }
       const ox = X(p) - cx, oy = Y(p) - cy, ol = Math.hypot(ox, oy) || 1; s += C(X(p), Y(p), 5, F.kreide) + T(X(p) + ox / ol * 20, Y(p) + oy / ol * 20 + 6, "ABCD"[i], { s: 16, a: "middle", f: F.kreide, w: 700, k: "h" });
     });
+    s += griff(X(Pk[1]), Y(Pk[1]), "B", F.a, 9) + griff(X(Pk[3]), Y(Pk[3]), "D", F.mint, 9);
     // Haus der Vierecke
     const hx = breit ? W * .5 + 8 : 24, hw = breit ? W - hx - 24 : W - 48, hy = breit ? TOP + 12 : fy + fh + 16, hh = breit ? H - hy - 24 : H - hy - 12;
     const yr = [0, 1, 2, 3, 4].map(i => hy + hh * (.1 + i * .2)), mid = hx + hw / 2, dx = Math.min(hw * .3, 150), bw = clamp(hw * .26, 80, 128), bh = clamp(hh * .12, 26, 36);
@@ -168,6 +177,13 @@ const vViereck = {
     Object.entries(pos).forEach(([n, [x, y]]) => { const an = set.has(n), w = n === "Parallelogramm" ? bw * 1.18 : bw; s += R(x - w / 2, y - bh / 2, w, bh, an ? F.gold : "rgba(243,239,230,.06)", `rx="${bh / 2}" stroke="${an ? F.gold : F.schwach}" stroke-width="1.5"`) + T(x, y + 5, n, { s: bh < 30 ? 13 : 14, a: "middle", f: an ? F.tafel : F.leise, w: an ? 700 : 500 }); });
     if (breit) s += T(mid, hy - 2, "Haus der Vierecke", { s: 13, a: "middle", f: F.leise });
     return s;
+  },
+  tipp: "B und D ziehen",
+  griff(name, x, y, phase) {
+    if (phase === "start") return zieh2.start(); if (phase === "ende") return zieh2.ende();
+    const L0 = lage(), lx = (x - L0.cx) / L0.u, ly = (L0.cy - y) / L0.u, qx = lx * Math.cos(-L0.th) - ly * Math.sin(-L0.th) + L0.m[0], qy = lx * Math.sin(-L0.th) + ly * Math.cos(-L0.th) + L0.m[1];
+    if (name === "B") vi.a = clamp(Math.round(qx * 2) / 2, 1, 6);
+    else { vi.b = clamp(Math.round(Math.hypot(qx, qy) * 2) / 2, 1, 6); vi.phi = clamp(Math.round(Math.atan2(qy, qx) / RAD / 5) * 5, 30, 150); }
   },
   werte() { const D = viDaten(); return [["g", "Name", D.spezial], ["", "Umfang", fmt(D.U, 1)], ["", "Fläche", fmt(D.A, 2)], ["m", "Winkel", `${vi.phi}° und ${180 - vi.phi}°`]]; },
   szene() {
@@ -196,10 +212,10 @@ const vMass = {
   erklaer() { const k = ms.k; return `<b>Jede Länge ×${fmt(k, 1)}, die Fläche ×${fmt(k * k, 2)}, das Volumen ×${fmt(k ** 3, 2)}.</b> Die Fläche hat zwei Längen, der Würfel drei: Darum ${k > 1 ? "passen" : "passt"} ${fmt(k * k, 2)} Originalquadrate in das große Quadrat und ${fmt(k ** 3, 2)} Originalwürfel in den großen Würfel.`; },
   svg(W, H) {
     const k = ms.k, breit = W >= 640, rw = breit ? (W - 72) / 2 : W - 48, rh = breit ? H - TOP - 90 : (H - TOP - 110) / 2;
-    const u = Math.min(rw / (1.8 + k), rh / (k + .1), rw / (2.35 + k * 1.45), rh / (k * 1.3 + .1));
+    const u = fest ? fest.u : Math.min(rw / (1.8 + k), rh / (k + .1), rw / (2.35 + k * 1.45), rh / (k * 1.3 + .1));
     const hq = k * u, hc = k * u * 1.3;
     const yq = breit ? TOP + 50 + (rh + Math.max(hq, hc)) / 2 : TOP + 40 + (rh + hq) / 2, yc = breit ? yq : yq + 56 + hc + (rh - hc) / 2;
-    const xq = breit ? 24 + (rw - u * (1.8 + k)) / 2 : 24 + (rw - u * (1.8 + k)) / 2, xc = breit ? 48 + rw + (rw - u * (2.35 + k * 1.45)) / 2 : 24 + (rw - u * (2.35 + k * 1.45)) / 2;
+    const xq = fest ? fest.xq : 24 + (rw - u * (1.8 + k)) / 2, xc = breit ? 48 + rw + (rw - u * (2.35 + k * 1.45)) / 2 : 24 + (rw - u * (2.35 + k * 1.45)) / 2;
     const raster = (x0, y0, a, dx, dy, n) => { let t = ""; for (let i = 1; i < n - 1e-9; i++) t += L(x0 + i * dx[0], y0 + i * dx[1], x0 + i * dx[0] + dy[0] * a, y0 + i * dx[1] + dy[1] * a, F.kreide, 1, 'opacity=".5" stroke-dasharray="4 4"'); return t; };
     const quad = (x, y, side, f, r) => { const a = side * u; let t = R(x, y - a, a, a, f, `fill-opacity=".3" stroke="${F.kreide}" stroke-width="2.5"`); if (r) t += raster(x, y - a, side, [u, 0], [0, u], side) + raster(x, y - a, side, [0, u], [u, 0], side); return t; };
     const wuerfel = (x, y, side, f, r) => {
@@ -209,11 +225,14 @@ const vMass = {
       return t;
     };
     let s = quad(xq, yq, 1, F.gold) + T(xq + u / 2, yq + 22, "Original", { s: 13, a: "middle", f: F.leise }) + quad(xq + u * 1.8, yq, k, F.a, true);
-    s += T(xq + u * 1.8 + hq / 2, yq - hq - 12, `Fläche ×${fmt(k * k, 2)}`, { s: 17, a: "middle", f: F.a, w: 700, k: "h" });
+    s += T(xq + u * 1.8 + hq / 2, yq - hq - 12, `Fläche ×${fmt(k * k, 2)}`, { s: 17, a: "middle", f: F.a, w: 700, k: "h" }) + griff(xq + u * 1.8 + hq, yq - hq, "k", F.a, 9);
+    lay = { u, xq };
     s += wuerfel(xc, yc, 1, F.gold) + wuerfel(xc + u * 2.35 - u * .45, yc, k, F.mint, true);
     s += T(xc + u * 1.9 + hq * .72, yc - hc - 12, `Volumen ×${fmt(k ** 3, 2)}`, { s: 17, a: "middle", f: F.mint, w: 700, k: "h" });
     return s;
   },
+  tipp: "Ecke ziehen",
+  griff(name, x, y, phase) { if (phase === "start") return zieh2.start(); if (phase === "ende") return zieh2.ende(); const L0 = lage(); ms.k = clamp(Math.round((x - L0.xq - L0.u * 1.8) / L0.u * 2) / 2, .5, 4); },
   werte() { const k = ms.k; return [["", "Länge", `×${fmt(k, 1)}`], ["a", "Fläche", `×${fmt(k * k, 2)}`], ["m", "Volumen", `×${fmt(k ** 3, 2)}`], ["g", "Kopierer", fmt(k * 100, 0) + " %"]]; },
   szene() {
     const k = ms.k, ink = "#1f2a2c", w0 = 32, h0 = 44, f = Math.min(k, 1.8);
@@ -230,7 +249,8 @@ const vUmfang = {
   erklaer() { const { U, a } = um, b = U / 2 - a, mx = (U / 4) ** 2; return Math.abs(a - b) < 1e-9 ? `<b>Das Quadrat hat bei ${U} m Zaun die größte Fläche:</b> ${fmt(mx, 2)} m². Jedes andere Rechteck mit demselben Zaun ist kleiner.` : `<b>Gleicher Zaun, andere Fläche:</b> ${fmt(a, 1)} m × ${fmt(b, 1)} m ergibt ${fmt(a * b, 2)} m². Das Quadrat hätte ${fmt(mx, 2)} m². Je schmaler das Beet, desto kleiner die Fläche.`; },
   svg(W, H) {
     const { U, a } = um, b = U / 2 - a, breit = W >= 640, rw = breit ? W * .55 - 36 : W - 48, rh = breit ? H - TOP - 48 : (H - TOP) * .58 - 24;
-    const u = Math.min(rw / (U / 2), rh / (U / 2)) * .92, x0 = 24 + (rw - a * u) / 2, y0 = TOP + 12 + (rh - b * u) / 2;
+    const u = Math.min(rw / (U / 2), rh / (U / 2)) * .92, x0 = fest ? fest.x0 : 24 + (rw - a * u) / 2, y0 = fest ? fest.y0 : TOP + 12 + (rh - b * u) / 2;
+    lay = { x0, y0, u };
     let s = R(x0, y0, a * u, b * u, Math.abs(a - b) < 1e-9 ? F.mint : F.gold, 'fill-opacity=".22"');
     for (let i = 1; i < a; i++) s += L(x0 + i * u, y0, x0 + i * u, y0 + b * u, F.linie, 1);
     for (let j = 1; j < b; j++) s += L(x0, y0 + j * u, x0 + a * u, y0 + j * u, F.linie, 1);
@@ -239,15 +259,23 @@ const vUmfang = {
     for (let j = 0; j <= b + 1e-9; j += 1) s += C(x0, y0 + j * u, 3.5, F.kreide) + C(x0 + a * u, y0 + j * u, 3.5, F.kreide);
     s += T(x0 + a * u / 2, y0 - 12, `a = ${fmt(a, 1)} m`, { s: 15, a: "middle", f: F.a, w: 700, k: "h" }) + T(x0 + a * u + 12, y0 + b * u / 2 + 5, `b = ${fmt(b, 1)} m`, { s: 15, f: F.sky, w: 700, k: "h" });
     if (a * u > 90 && b * u > 30) s += T(x0 + a * u / 2, y0 + b * u / 2 + 7, `${fmt(a * b, 2)} m²`, { s: 18, a: "middle", f: F.kreide, w: 700, k: "z h" });
+    s += griff(x0 + a * u, y0 + b * u, "ecke", F.a, 9);
     // Fläche in Abhängigkeit von a
     const gx = breit ? W * .55 + 24 : 56, gw = breit ? W - gx - 32 : W - 88, gy0 = breit ? TOP + 40 : TOP + rh + 48, gy1 = H - 36, mx = (U / 4) ** 2;
     if (gy1 - gy0 < 60) return s;
+    lay.gx = gx; lay.gw = gw;
     const X = v => gx + v / (U / 2) * gw, Y = v => gy1 - v / (mx * 1.15) * (gy1 - gy0);
     s += L(gx, gy1, gx + gw, gy1, F.schwach, 1.5) + L(gx, gy0 - 10, gx, gy1, F.schwach, 1.5);
     let d = ""; for (let i = 0; i <= 80; i++) { const v = U / 2 * i / 80; d += (i ? "L" : "M") + X(v).toFixed(1) + " " + Y(v * (U / 2 - v)).toFixed(1); }
     s += `<path d="${d}" fill="none" stroke="${F.sky}" stroke-width="3"/>` + C(X(U / 4), Y(mx), 5, F.mint) + T(X(U / 4), Y(mx) - 12, `Quadrat: ${fmt(mx, 2)} m²`, { s: 13, a: "middle", f: F.mint, w: 700, k: "h" });
-    s += L(X(a), gy1, X(a), Y(a * b), F.a, 1.5, 'stroke-dasharray="4 4"') + C(X(a), Y(a * b), 8, F.a, `stroke="${F.tafel}" stroke-width="3"`);
+    s += L(X(a), gy1, X(a), Y(a * b), F.a, 1.5, 'stroke-dasharray="4 4"') + griff(X(a), Y(a * b), "kurve", F.a, 8);
     return s + T(gx + gw, gy1 + 22, "Seite a", { s: 12, a: "end", f: F.leise }) + T(gx + 6, gy0 - 14, "Fläche", { s: 12, f: F.leise });
+  },
+  tipp: "Ecke oder Punkt ziehen",
+  griff(name, x, y, phase) {
+    if (phase === "start") return zieh2.start(); if (phase === "ende") return zieh2.ende();
+    const L0 = lage(), v = name === "kurve" ? (x - L0.gx) / L0.gw * um.U / 2 : (x - L0.x0) / L0.u;
+    um.a = clamp(Math.round(v * 2) / 2, .5, um.U / 2 - .5);
   },
   werte() { const { U, a } = um, b = U / 2 - a; return [["a", "Seiten", `${fmt(a, 1)} m × ${fmt(b, 1)} m`], ["", "Umfang", U + " m"], ["g", "Fläche", fmt(a * b, 2) + " m²"], ["m", "größte Fläche (Quadrat)", fmt((U / 4) ** 2, 2) + " m²"]]; },
   szene() {

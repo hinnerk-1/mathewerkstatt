@@ -58,8 +58,8 @@ function anzeigen() {
   const sys = $("sys"), r = sys.getBoundingClientRect(), W = Math.max(280, Math.round(r.width)), H = Math.max(200, Math.round(r.height));
   sys.setAttribute("viewBox", `0 0 ${W} ${H}`);
   sys.innerHTML = v.svg(W, H);
-  sys.classList.toggle("ziehen", !!v.ziehen);
   sys.tabIndex = v.ziehen ? 0 : -1;
+  $("tipp").textContent = v.tipp || ""; $("tipp").hidden = !v.tipp;
   $("werte").innerHTML = v.werte().map(([k, t, w]) => `<div class="${k}"><dt>${t}</dt><dd>${w}</dd></div>`).join("");
   const sz = v.szene();
   $("szene").innerHTML = sz.bild; $("szene-satz").innerHTML = sz.satz;
@@ -68,16 +68,38 @@ function anzeigen() {
 }
 MW.neuZeichnen = () => { anzeigen(); gleicheAn(); };
 
-/* Antippen im Modell (Pfade im Baum) */
-$("sys").addEventListener("click", e => { const p = e.target.closest("[data-pfad]"), v = ansicht(); if (p && v.klick) { v.klick(p.dataset.pfad); baueSteuer(); anzeigen(); } });
-/* Ziehen (Dreiecksecken) */
-const punkt = e => { const r = $("sys").getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
-let ziehtGerade = false;
-$("sys").addEventListener("pointerdown", e => { const v = ansicht(); if (!v.ziehen) return; const [x, y] = punkt(e); if (v.ziehen.down(x, y, e.target)) { ziehtGerade = true; try { $("sys").setPointerCapture(e.pointerId); } catch (_) { /* synthetisch */ } e.preventDefault(); anzeigen(); } });
-$("sys").addEventListener("pointermove", e => { if (!ziehtGerade) return; const [x, y] = punkt(e); if (ansicht().ziehen.move(x, y)) anzeigen(); });
-const los = () => { if (!ziehtGerade) return; ziehtGerade = false; ansicht().ziehen.up(); anzeigen(); };
-$("sys").addEventListener("pointerup", los); $("sys").addEventListener("pointercancel", los);
-$("sys").addEventListener("keydown", e => { const v = ansicht(); if (v.ziehen && v.ziehen.taste(e.key)) { e.preventDefault(); anzeigen(); } });
+/* Anfassen im Modell: Antippen (data-klick), Ziehpunkte (data-griff), Dreiecksecken (ziehen) */
+const sys = $("sys");
+const punkt = e => { const r = sys.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+let griff = null, ziehtGerade = false;
+// Auf Ziehpunkten scrollt der Finger nicht die Seite, überall sonst schon
+sys.addEventListener("touchstart", e => { if (e.target.closest("[data-griff],[data-ecke]")) e.preventDefault(); }, { passive: false });
+sys.addEventListener("click", e => {
+  const k = e.target.closest("[data-klick]"), v = ansicht();
+  if (k && v.klick) { v.klick(k.dataset.klick); anzeigen(); gleicheAn(); }
+});
+sys.addEventListener("pointerdown", e => {
+  const v = ansicht(), g = e.target.closest("[data-griff]"), [x, y] = punkt(e);
+  if (g && v.griff) { griff = g.dataset.griff; v.griff(griff, undefined, undefined, "start"); }
+  else if (v.ziehen && v.ziehen.down(x, y, e.target)) ziehtGerade = true;
+  else return;
+  try { sys.setPointerCapture(e.pointerId); } catch (_) { /* synthetisch */ }
+  e.preventDefault(); anzeigen();
+});
+sys.addEventListener("pointermove", e => {
+  const [x, y] = punkt(e), v = ansicht();
+  if (griff) { v.griff(griff, x, y); anzeigen(); gleicheAn(); }
+  else if (ziehtGerade && v.ziehen.move(x, y)) anzeigen();
+});
+const los = () => {
+  const v = ansicht();
+  if (griff) { v.griff(griff, undefined, undefined, "ende"); griff = null; }
+  else if (ziehtGerade) { ziehtGerade = false; v.ziehen.up(); }
+  else return;
+  anzeigen(); gleicheAn();
+};
+sys.addEventListener("pointerup", los); sys.addEventListener("pointercancel", los);
+sys.addEventListener("keydown", e => { const v = ansicht(); if (v.ziehen && v.ziehen.taste(e.key)) { e.preventDefault(); anzeigen(); } });
 
 /* ---------- Stimmt das? ---------- */
 function baueKarten() {
