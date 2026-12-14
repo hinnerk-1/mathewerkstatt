@@ -1,6 +1,6 @@
 # Übergabe-Prompt: Die Mathewerkstatt (Brüche, Zufall, Geometrie, Klasse 5–13)
 
-Erst lesen, dann `git pull`, dann am Stand im Repo weiterarbeiten. Verbindlich: `DESIGNREGELN.md` und `MATHE-PRUEFLISTE.md` im Repo hinnerk-1/nw-lernseiten. Entstanden am 12.12.2026 aus Bruch-, Zufalls- und Geometriewerkstatt (deren Pages sind abgeschaltet; dieses Repo hieß vorher `zufallswerkstatt`).
+Erst lesen, dann `git pull`, dann am Stand im Repo weiterarbeiten. Verbindlich: `DESIGNREGELN.md` im Repo hinnerk-1/nw-lernseiten. Entstanden am 12.12.2026 aus Bruch-, Zufalls- und Geometriewerkstatt (deren Pages sind abgeschaltet; dieses Repo hieß vorher `zufallswerkstatt`).
 
 ## Ziel
 Ein großes Modell erklärt Mathematik zum Anfassen. **Nur erklären**, keine Übungen. Jede Fehlvorstellung aus `RECHERCHE.md` widerlegt das Modell selbst; die Karten „Stimmt das?“ stellen nur den passenden Fall ein.

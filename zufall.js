@@ -167,32 +167,42 @@ const vBaum = {
 
 /* ---------- 3. Test und Krankheit (Vierfeldertafel) ---------- */
 function tafelDaten() {
-  const N = 1000, k = Math.round(N * z3.prev / 100), TP = Math.round(k * z3.sens / 100), FN = k - TP, g = N - k, TN = Math.round(g * z3.spez / 100), FP = g - TN, pos = TP + FP;
-  return { N, k, TP, FN, g, TN, FP, pos, neg: FN + TN, ppv: pos ? TP / pos : NaN };
+  const N = 10000, k = Math.round(N * z3.prev / 100), TP = Math.round(k * z3.sens / 100), FN = k - TP, g = N - k, TN = Math.round(g * z3.spez / 100), FP = g - TN, pos = TP + FP;
+  const gerundet = (k * z3.sens) % 100 !== 0 || (g * z3.spez) % 100 !== 0;   // bei 10 000 meist exakt, sonst ehrlich sagen
+  const p10 = x => x > 0 ? Math.max(1, Math.round(x / 10)) : 0, P = { TP: p10(TP), FP: p10(FP), FN: p10(FN), TN: p10(TN) };   // Punktbild: 1 Punkt = 10 Personen
+  return { N, k, TP, FN, g, TN, FP, pos, neg: FN + TN, ppv: pos ? TP / pos : NaN, gerundet, P };
 }
 const vTafel = {
   id: "tafel", name: "Test", kl: "Kl. 10–13",
   etikett() { const D = tafelDaten(); return `P(krank | positiv) = <span class="zahl">${pct(D.ppv)}</span>`; },
   erklaer() {
     const D = tafelDaten();
-    if (!D.pos) return `<b>Kein Test ist positiv.</b> Dann lässt sich „krank, wenn positiv“ nicht berechnen.`;
-    if (!D.FP) return `<b>Alle ${D.pos} positiven Tests sind wirklich krank</b> – es gibt keine Fehlalarme. Senke „erkennt Gesunde“ oder die Zahl der Kranken: Dann trennen sich „positiv, wenn krank“ und „krank, wenn positiv“.`;
-    if (D.ppv < .5) return `<b>Von ${D.pos} positiven Tests sind nur ${D.TP} wirklich krank.</b> Der Test erkennt ${z3.sens} % der Kranken. Weil es aber viel mehr Gesunde gibt, sind unter den Positiven viele Fehlalarme. „Positiv, wenn krank“ ist nicht „krank, wenn positiv“.`;
-    return `<b>Von ${D.pos} positiven Tests sind ${D.TP} wirklich krank</b>, ${D.FP} sind Fehlalarme. Je seltener die Krankheit, desto größer wird der Anteil der Fehlalarme unter den Positiven.`;
+    const rund = D.gerundet ? " (Werte auf ganze Personen gerundet.)" : "";
+    if (!D.pos) return `<b>Kein Test ist positiv.</b> Dann lässt sich „krank, wenn positiv“ nicht berechnen.${rund}`;
+    if (!D.FP) return `<b>Alle ${D.pos} positiven Tests sind wirklich krank</b> – es gibt keine Fehlalarme. Senke „erkennt Gesunde“ oder die Zahl der Kranken: Dann trennen sich „positiv, wenn krank“ und „krank, wenn positiv“.${rund}`;
+    const kopf = `<b>Von ${D.pos} positiven Tests sind ${D.TP < D.FP ? "nur " : ""}${D.TP} wirklich krank.</b>`;
+    const grund = D.FP > D.TP
+      ? `Weil es mehr Gesunde gibt, schlägt er bei ihnen öfter fälschlich an (${D.FP}-mal) als bei den Kranken richtig (${D.TP}-mal).`
+      : D.FP === D.TP
+        ? `Fehlalarme (${D.FP}) sind genauso häufig wie echte Treffer: Ein positiver Test stimmt nur in der Hälfte der Fälle.`
+        : `Fehlalarme (${D.FP}) sind hier seltener als echte Treffer (${D.TP}), deshalb stimmt ein positiver Test meistens.`;
+    return `${kopf} Der Test erkennt ${z3.sens} % der Kranken. ${grund} „Positiv, wenn krank“ ist nicht „krank, wenn positiv“.${rund}`;
   },
   svg(W, H) {
     const D = tafelDaten(), kompakt = H <= 520, tabH = kompakt ? 84 : 118, top = TOP + 44, AH = H - top - (W < 560 ? 52 : 34) - tabH, AW = W - 64;
     let best = { c: 0 };
-    for (let rw = 6; rw <= 60; rw++) { const cols = Math.ceil(D.pos / rw) + Math.ceil(D.neg / rw) + 2, c = Math.min(AW / cols, AH / rw); if (c > best.c) best = { c, rw }; }
-    const { c, rw } = best, r = c * .36, pc = Math.ceil(D.pos / rw), x0 = 32, xn = x0 + (pc + 2) * c;
+    const pp = D.P.TP + D.P.FP, pn = D.P.FN + D.P.TN;
+    for (let rw = 6; rw <= 60; rw++) { const cols = Math.ceil(pp / rw) + Math.ceil(pn / rw) + 2, c = Math.min(AW / cols, AH / rw); if (c > best.c) best = { c, rw }; }
+    const { c, rw } = best, r = c * .36, pc = Math.ceil(pp / rw), x0 = 32, xn = x0 + (pc + 2) * c;
     let s = "";
     const dot = (i, x, fill, f) => { const cx = x + (Math.floor(i / rw) + .5) * c, cy = top + (i % rw + .5) * c; return fill ? C(cx, cy, r, f) : C(cx, cy, r * .8, "none", `stroke="${f}" stroke-width="${Math.max(1, c * .13).toFixed(1)}"`); };
-    for (let i = 0; i < D.pos; i++) s += dot(i, x0, true, i < D.TP ? F.a : F.sky);
-    for (let i = 0; i < D.neg; i++) s += dot(i, xn, false, i < D.FN ? F.a : F.sky);
+    for (let i = 0; i < pp; i++) s += dot(i, x0, true, i < D.P.TP ? F.a : F.sky);
+    for (let i = 0; i < pn; i++) s += dot(i, xn, false, i < D.P.FN ? F.a : F.sky);
     s += T(x0, top - 26, `Test positiv: ${D.pos}`, { s: 15, f: F.kreide, w: 700 }) + T(x0, top - 8, `davon krank: ${D.TP}`, { s: 13, f: F.a, w: 600 });
     s += T(W - 32, top - 26, `Test negativ: ${D.neg}`, { s: 15, a: "end", f: F.kreide, w: 700 }) + T(W - 32, top - 8, `davon krank: ${D.FN}`, { s: 13, a: "end", f: F.a, w: 600 });
     const yl = top + rw * c + 22;
-    s += C(x0 + 6, yl - 5, 6, F.a) + T(x0 + 18, yl, "krank", { s: 13, f: F.leise }) + C(x0 + 82, yl - 5, 6, F.sky) + T(x0 + 94, yl, "gesund", { s: 13, f: F.leise }) + T(W < 560 ? x0 : W - 32, W < 560 ? yl + 18 : yl, "gefüllt: Test positiv · Ring: Test negativ", { s: 13, a: W < 560 ? "start" : "end", f: F.leise });
+    const leg = W < 560 ? "gefüllt: pos. · Ring: neg. · 1 Punkt = 10 Pers." : "gefüllt: positiv · Ring: negativ · 1 Punkt = 10 Personen";
+    s += C(x0 + 6, yl - 5, 6, F.a) + T(x0 + 18, yl, "krank", { s: 13, f: F.leise }) + C(x0 + 82, yl - 5, 6, F.sky) + T(x0 + 94, yl, "gesund", { s: 13, f: F.leise }) + T(W < 560 ? x0 : W - 32, W < 560 ? yl + 18 : yl, leg, { s: 13, a: W < 560 ? "start" : "end", f: F.leise });
     if (tabH) {
       const ty = yl + (W < 560 ? 18 : 0) + (kompakt ? 22 : 26), off = kompakt ? [0, 19, 38, 57] : [0, 30, 58, 86], cw = Math.min(150, (W - 64) / 4), tx = x0, row = (y, cells, fs) => cells.map((v, i) => T(tx + (i + .5) * cw + (i ? 0 : -cw * .25), y, v, { s: kompakt ? 12.5 : 14, a: "middle", f: fs[i] || F.kreide, w: i ? 600 : 500, k: i ? "z" : "" })).join("");
       s += L(tx, ty + (kompakt ? 5 : 8), tx + 4 * cw, ty + (kompakt ? 5 : 8), F.schwach, 1) + row(ty, ["", "positiv", "negativ", "Summe"], [F.leise, F.leise, F.leise, F.leise]);
@@ -205,7 +215,7 @@ const vTafel = {
   szene() {
     const D = tafelDaten(), ink = "#1f2a2c";
     return { bild: szene(`<rect width="320" height="140" fill="#e4efe9"/>${schild(12, 12, "Schnelltest", 104)}<rect x="28" y="62" width="150" height="40" rx="12" fill="#fff" stroke="${ink}" stroke-width="3"/><rect x="48" y="72" width="40" height="20" rx="4" fill="#f3e9d6" stroke="${ink}" stroke-width="1.5"/><line x1="60" y1="72" x2="60" y2="92" stroke="#c0392b" stroke-width="3"/><line x1="74" y1="72" x2="74" y2="92" stroke="#c0392b" stroke-width="3"/><circle cx="148" cy="82" r="9" fill="none" stroke="${ink}" stroke-width="2"/><text x="58" y="58" font-size="11" fill="${ink}">T   C</text><text x="252" y="64" text-anchor="middle" font-size="28" font-weight="700" fill="#c0392b">${D.TP}</text><text x="252" y="84" text-anchor="middle" font-size="12" fill="${ink}">von ${D.pos} Positiven</text><text x="252" y="100" text-anchor="middle" font-size="12" fill="${ink}">sind wirklich krank</text>`),
-      satz: `Von 1000 Getesteten sind ${D.k} krank. Der Test zeigt ${D.pos}-mal zwei Striche, davon ${D.FP}-mal bei Gesunden.`,
+      satz: `Von ${D.N.toLocaleString("de-DE")} Getesteten sind ${D.k} krank. Der Test zeigt ${D.pos}-mal zwei Striche, davon ${D.FP}-mal bei Gesunden.`,
       grenze: "Die Werte hängen davon ab, wer getestet wird: Mit Krankheitszeichen ist der Anteil der Kranken viel höher." };
   },
   steuer() {
